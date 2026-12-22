@@ -35,5 +35,5 @@ const html = (await read('index.html'))
   .replace('<link rel="stylesheet" href="styles.css">','<style>'+await read('styles.css')+'</style>')
   .replace('<script type="module" src="src/main.js"></script>','<script>'+bundle+'</script>');
 await fs.mkdir(path.join(root,'dist'),{recursive:true});
-await fs.writeFile(path.join(root,'dist','ash-and-mochi-level-1-v0.7.1.html'),html);
-console.log('Standalone build created: dist/ash-and-mochi-level-1-v0.7.1.html');
+await fs.writeFile(path.join(root,'dist','ash-and-mochi-level-1-v0.7.2.html'),html);
+console.log('Standalone build created: dist/ash-and-mochi-level-1-v0.7.2.html');

@@ -76,3 +76,14 @@ button:disabled{opacity:.44;cursor:not-allowed}
 .overlay .result-buttons button{pointer-events:auto;touch-action:manipulation}
 #continue-run:focus-visible{outline:2px solid #e0edcb;outline-offset:3px}
 #game:focus{outline:none}
+
+/* Touch gameplay controls behave like a controller, not selectable page text.
+   Safari needs the WebKit prefixes to suppress its native long-press callout.
+   Keep the story/dialog text and normal page text selectable. */
+button, .touch, .actions, .sound-controls, #game {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+button { touch-action: manipulation; }
+.touch, .touch [data-key] { touch-action: none; }

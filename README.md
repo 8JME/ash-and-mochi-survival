@@ -2,11 +2,11 @@
 
 An original, top-down 2D browser survival adventure in which two domestic cats must escape a modern suburban zombie outbreak together. It is being built incrementally, with a playable version at each major development milestone.
 
-## Current release: v0.7.1 — Zombie cat movement polish
+## Current release: v0.7.2 — Mobile touch control polish
 
 ### Play
 
-Open **dist/ash-and-mochi-level-1-v0.7.1.html** directly in a desktop browser. All six animated character PNGs, 16 active audio clips, scripts, and styles are embedded. Nothing needs to be installed; no internet connection is required. The start screen pauses all gameplay. Select Play title music to hear the menu track; Start Level 1 transitions to the gameplay soundtrack. Main menu returns to the title screen.
+Open **dist/ash-and-mochi-level-1-v0.7.2.html** directly in a desktop browser. All six animated character PNGs, 16 active audio clips, scripts, and styles are embedded. Nothing needs to be installed; no internet connection is required. The start screen pauses all gameplay. Select Play title music to hear the menu track; Start Level 1 transitions to the gameplay soundtrack. Main menu returns to the title screen.
 
 | Control | Action |
 | --- | --- |
@@ -189,3 +189,10 @@ The project is static and uses only relative asset and module paths. Commit the 
 - Separate visible facing from instantaneous steering. Calculate desired facing using actual movement, retain the current orientation near diagonal boundaries (1.25 ratio), require 0.15 seconds of sustained new movement before changing the sprite row, and advance walk frames in proportion to distance rather than wall-clock time. Stopping to strike cancels pending turns/avoidance and freezes walk phase.
 - In the same unobstructed simulation, visual turns fell from 265 to 4; in a separate wall scenario, raw turns fell from 132 (arrival fix alone) to 14 with committed avoidance. All 34 automated tests pass, including both cats, wall clearance and strike behavior. Actual browser visual confirmation remains pending.
 - No changes to art, farewell dialogue, damage, reanimation, audio or deployment instructions.
+
+### 2026-12-22 — v0.7.2 mobile touch control polish
+
+- User confirmed the public GitHub Pages deployment works on desktop and mobile; tapping mobile controls could select their labels and open native text-action menus.
+- Scope standard and WebKit-prefixed user-selection and touch-callout suppression to game buttons, control groups and the game canvas. Suppress native contextmenu, selectstart and dragstart events on these interaction areas, but retain ordinary page/story text selection and normal button click activation.
+- Held movement/sprint controls continue using pointer capture and prevent default gestures; ordinary buttons use touch-action manipulation to preserve click behavior. The regression tests cover multi-touch direction/sprint, release/cancel, suppression of native events and unblocked ordinary button clicks.
+- All 35 automated tests pass; physical mobile browser confirmation is pending.
