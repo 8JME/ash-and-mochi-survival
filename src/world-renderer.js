@@ -1,0 +1,88 @@
+import { drawGroundRoads, drawBridgeBase } from './roads.js';
+
+/**
+ * Render the environment into a cached canvas. This deliberately procedural
+ * placeholder art can be replaced by a tileset later without modifying geometry.
+ */
+export function makeWorldCanvas(level) {
+  const canvas = document.createElement('canvas');
+  canvas.width = level.width; canvas.height = level.height;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  const box = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
+  // Seeded variation keeps the same surroundings on each restart.
+  let seed = 481;
+  const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const integer = n => Math.floor(random() * n);
+  box(0, 0, level.width, level.height, '#56634a');
+  for (let i = 0; i < 13000; i++) {
+    box(integer(level.width), integer(level.height), 1 + integer(4), 1, random() > .5 ? '#606c50' : '#4b5945');
+  }
+  // Junctions are composited as connected roads rather than stacked strips.
+  drawGroundRoads(ctx,level.roads);
+  for (let i = 0; i < 1000; i++) {
+    const x = integer(level.width), y = integer(level.height);
+    if (level.roads.some(r => x > r.x + 14 && x < r.x + r.w - 14 && y > r.y + 14 && y < r.y + r.h - 14))
+      box(x, y, 2 + integer(4), 1, '#4e5450');
+  }
+  function house(h, safe = false) {
+    // Driveways and shadow are visual only; rectangles above define collision.
+    box(h.x + h.w / 2 - 18, h.y + h.h, 36, 43, '#8c8c79');
+    box(h.x + 6, h.y + 7, h.w + 5, h.h + 4, '#3e493e');
+    box(h.x, h.y, h.w, h.h, '#b8ad94');
+    box(h.x - 3, h.y - 3, h.w + 6, h.h - 17, h.color);
+    for (let row = 0; row < h.h - 19; row += 8)
+      for (let col = 0; col < h.w - 4; col += 12) box(h.x + col + (row % 16 ? 4 : 0), h.y + row, 8, 1, '#303d3b55');
+    box(h.x + h.w / 2 - 2, h.y, 4, h.h - 20, '#394640');
+    box(h.x - 3, h.y + h.h - 21, h.w + 6, 4, '#777967');
+    box(h.x + h.w / 2 - 10, h.y + h.h - 16, 20, 16, safe ? '#7db57c' : '#524b3d');
+    for (const offset of [20, h.w - 43]) {
+      box(h.x + offset, h.y + h.h - 15, 22, 12, '#3e4f50');
+      box(h.x + offset + 10, h.y + h.h - 15, 2, 12, '#b6b6a0');
+      box(h.x + offset, h.y + h.h - 10, 22, 2, '#b6b6a0');
+    }
+    if (h.name) {
+      ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#e5ebd6';
+      ctx.fillText(h.name.toUpperCase(), h.x + h.w / 2, h.y + 15);
+    }
+  }
+  level.houses.forEach(h => house(h)); house(level.safeHouse, true);
+  for (const v of level.vehicles) {
+    box(v.x + 3, v.y + 3, v.w, v.h, '#2e3833');
+    box(v.x, v.y, v.w, v.h, v.color);
+    const horizontal = v.w > v.h;
+    if (horizontal) {
+      box(v.x + 10, v.y + 4, 13, v.h - 8, '#303f46');
+      box(v.x + v.w - 24, v.y + 4, 13, v.h - 8, '#303f46');
+      box(v.x + 2, v.y + 2, 4, 7, '#d9d3a5');
+      box(v.x + v.w - 6, v.y + v.h - 9, 4, 7, '#a7604f');
+    } else {
+      box(v.x + 4, v.y + 10, v.w - 8, 13, '#303f46');
+      box(v.x + 4, v.y + v.h - 24, v.w - 8, 13, '#303f46');
+    }
+  }
+  for (const b of level.barriers) {
+    box(b.x, b.y, b.w, b.h, '#a09772');
+    for (let i = 2; i < Math.max(b.w, b.h); i += 11) {
+      if (b.w > b.h) box(b.x + i, b.y + 2, 5, b.h - 4, '#6d493b');
+      else box(b.x + 2, b.y + i, b.w - 4, 5, '#6d493b');
+    }
+  }
+  // Isolated trees and debris preserve readable pathways.
+  const decorations = [[45,165],[295,146],[472,90],[694,135],[970,135],[1160,90],
+    [1400,95],[1695,310],[195,550],[465,550],[720,550],[1100,550],[1598,530],
+    [42,890],[390,910],[818,902],[1100,910],[1550,920],[280,399],[960,733]];
+  for (const [x,y] of decorations) {
+    box(x-3,y,6,13,'#554b3a'); box(x-13,y-14,26,19,'#3c5140');
+    box(x-9,y-19,18,12,'#465c43'); box(x-14,y-7,8,8,'#566c4c');
+    box(x+7,y-12,6,6,'#586d4f');
+  }
+  for(const bridge of level.overpasses)drawBridgeBase(ctx,bridge);
+  // Safe-house entrance is intentionally visible.
+  const s = level.safeZone;
+  ctx.fillStyle = '#8fbf723a'; ctx.fillRect(s.x,s.y,s.w,s.h);
+  ctx.strokeStyle = '#a8d28a'; ctx.setLineDash([5,4]); ctx.strokeRect(s.x+.5,s.y+.5,s.w-1,s.h-1); ctx.setLineDash([]);
+  ctx.fillStyle = '#d9edbb'; ctx.font = '9px monospace'; ctx.textAlign = 'center';
+  ctx.fillText('SAFE ZONE',s.x+s.w/2,s.y+s.h-8);
+  return canvas;
+}

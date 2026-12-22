@@ -1,0 +1,12 @@
+{
+  "name": "ash-mochi-survival",
+  "version": "0.7.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node scripts/build.mjs && node --test tests/*.test.js",
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs",
+    "generate:audio": "node scripts/generate-audio.mjs"
+  }
+}

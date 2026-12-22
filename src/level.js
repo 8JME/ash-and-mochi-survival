@@ -1,0 +1,67 @@
+import { CONFIG } from './config.js';
+
+/**
+ * Level 1 uses explicit rectangular collision geometry. Visual decoration lives
+ * separately in world-renderer.js; adding scenery need not affect gameplay.
+ * All coordinates are fictional and represent no real neighborhood.
+ */
+export function createLevel() {
+  const houses = [
+    { x: 88, y: 580, w: 175, h: 120, color: '#576762', name: 'Home' },
+    { x: 335, y: 580, w: 180, h: 120, color: '#756659' },
+    { x: 92, y: 250, w: 175, h: 125, color: '#6b736b' },
+    { x: 335, y: 250, w: 175, h: 125, color: '#6e6257' },
+    { x: 725, y: 580, w: 190, h: 120, color: '#586b69' },
+    { x: 1010, y: 580, w: 180, h: 120, color: '#776759' },
+    { x: 725, y: 250, w: 190, h: 125, color: '#626e59' },
+    { x: 1010, y: 250, w: 180, h: 125, color: '#655b55' },
+    { x: 1380, y: 580, w: 180, h: 120, color: '#6b7467' }
+  ];
+  const vehicles = [
+    { x: 265, y: 460, w: 70, h: 30, color: '#805b50' },
+    { x: 465, y: 797, w: 68, h: 29, color: '#566e72' },
+    { x: 595, y: 320, w: 29, h: 72, color: '#665d56' },
+    { x: 890, y: 464, w: 70, h: 30, color: '#6e726f' },
+    { x: 1267, y: 638, w: 29, h: 69, color: '#596a5e' }
+  ];
+  const barriers = [
+    { x: 565, y: 478, w: 24, h: 48 },
+    { x: 608, y: 478, w: 24, h: 48 },
+    { x: 1170, y: 445, w: 48, h: 18 },
+    { x: 1310, y: 410, w: 19, h: 46 }
+  ];
+  const safeHouse = { x: 1450, y: 96, w: 186, h: 117, color: '#617962', name: 'Safe house' };
+  const safeZone = { x: 1494, y: 210, w: 100, h: 65 };
+  // The north–south raised road crosses the lower east–west road.
+  // Only its ramps and support piers are solid at ground level.
+  const overpasses = [{
+    deck: { x: 550, y: 730, w: 114, h: 155 },
+    ramps: [{ x: 550, y: 690, w: 114, h: 40 }, { x: 550, y: 885, w: 114, h: 54 }],
+    piers: [{ x: 554, y: 734, w: 14, h: 16 }, { x: 646, y: 734, w: 14, h: 16 },
+      { x: 554, y: 868, w: 14, h: 15 }, { x: 646, y: 868, w: 14, h: 15 }]
+  }];
+  return {
+    ...CONFIG.world,
+    houses, vehicles, barriers, safeHouse, safeZone, overpasses,
+    roads: [
+      { x: 0, y: 418, w: 1728, h: 108, axis: 'horizontal' },
+      { x: 0, y: 752, w: 1728, h: 112, axis: 'horizontal' },
+      { x: 550, y: 0, w: 114, h: 690, axis: 'vertical' },
+      { x: 550, y: 939, w: 114, h: 21, axis: 'vertical' },
+      { x: 1230, y: 0, w: 114, h: 960, axis: 'vertical' }
+    ],
+    obstacles: [...houses, ...vehicles, ...barriers, safeHouse,
+      ...overpasses.flatMap(bridge => [...bridge.ramps, ...bridge.piers])],
+    spawn: [{ x: 178, y: 729 }, { x: 137, y: 727 }],
+    zombies: [
+      { x: 430, y: 530 }, { x: 590, y: 642 }, { x: 700, y: 455 },
+      { x: 980, y: 410 }, { x: 1140, y: 805 }, { x: 1285, y: 350 },
+      { x: 1430, y: 462 }, { x: 1510, y: 342 }
+    ],
+    pickups: [
+      { x: 370, y: 724, kind: 'treat' }, { x: 470, y: 404, kind: 'score' },
+      { x: 685, y: 690, kind: 'treat' }, { x: 963, y: 535, kind: 'health' },
+      { x: 1120, y: 225, kind: 'score' }, { x: 1377, y: 295, kind: 'score' }
+    ]
+  };
+}

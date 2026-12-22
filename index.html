@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ash &amp; Mochi: Escape the Neighborhood</title><link rel="stylesheet" href="styles.css"></head>
+<body><main class="title-active">
+<header><div><p class="eyebrow">ASH & MOCHI / LEVEL 01</p><h1>Escape the neighborhood</h1></div><div class="score"><span>Survival points</span><strong id="score">0</strong></div></header>
+<section class="hud" aria-label="Character status">
+<div id="ash-card" class="character active"><div><strong>Ash</strong><span id="ash-hp">100 HP</span></div><progress id="ash-health" value="100" max="100" aria-label="Ash health"></progress><progress class="stamina" id="ash-stamina" value="100" max="100" aria-label="Ash stamina"></progress></div>
+<div id="mochi-card" class="character"><div><strong>Mochi</strong><span id="mochi-hp">100 HP</span></div><progress id="mochi-health" value="100" max="100" aria-label="Mochi health"></progress><progress class="stamina" id="mochi-stamina" value="100" max="100" aria-label="Mochi stamina"></progress></div>
+</section>
+<div class="objective"><span class="dot"></span><span id="objective">Reach the safe house with both cats.</span></div>
+<section class="game-shell">
+<canvas id="game" tabindex="-1" width="768" height="432" aria-label="Scrolling top-down neighborhood game"></canvas><p id="load-status">Loading character assets…</p>
+<div id="title-screen" class="title-overlay" aria-label="Game title screen">
+  <div class="title-content">
+    <p class="title-kicker">ASH &amp; MOCHI</p>
+    <h2>Escape the<br>Neighborhood</h2>
+    <p class="title-subtitle">Two cats. One way to safety.</p>
+    <div class="title-buttons"><button id="start-game" class="primary" disabled>Start Level 1</button><button id="title-listen">Play title music</button></div>
+    <p class="title-audio-note" id="title-audio-note" aria-live="polite">Select play title music to hear the soundtrack.</p>
+  </div>
+</div>
+<div id="farewell" class="farewell" role="status" aria-live="polite" hidden></div>
+<div id="overlay" class="overlay" role="dialog" aria-labelledby="result" hidden><div><h2 id="result"></h2><p id="result-detail"></p><div class="result-buttons"><button id="continue-run" type="button" hidden>Continue</button><button id="restart-result" data-restart>Play again</button></div></div></div>
+</section>
+<div class="actions"><div class="keys"><span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> Move</span><span><kbd>Shift</kbd> Sprint</span><span><kbd>Tab</kbd> Switch cat</span></div><div><button id="switch">Switch cat</button> <button data-restart>Restart</button> <button id="main-menu">Main menu</button> <button id="expand-game" aria-pressed="false">Expand</button></div></div>
+<div class="sound-controls"><button id="sound-toggle" aria-pressed="true">Sound on</button><label>Master <input id="sound-volume" type="range" min="0" max="100" value="55" aria-label="Master volume"></label><label>Music <input id="music-volume" type="range" min="0" max="100" value="65" aria-label="Music volume"></label><label>Effects <input id="effects-volume" type="range" min="0" max="100" value="75" aria-label="Effects volume"></label><label>Voices <input id="voice-volume" type="range" min="0" max="100" value="85" aria-label="Cat voice volume"></label></div>
+<div class="touch" aria-label="Touch controls">
+  <div class="dpad" aria-label="Directional controls">
+    <button class="up" data-key="ArrowUp" aria-label="Move up">↑</button>
+    <button class="left" data-key="ArrowLeft" aria-label="Move left">←</button>
+    <button class="down" data-key="ArrowDown" aria-label="Move down">↓</button>
+    <button class="right" data-key="ArrowRight" aria-label="Move right">→</button>
+  </div>
+  <div class="touch-actions"><button data-key="Shift">Sprint</button><button id="touch-switch">Switch cat</button></div>
+</div>
+<p class="foot">Gold treats and green pickups award survival points. First-aid pickups restore health. Avoid zombies, keep your companion close, and use the southern underpass.</p>
+</main><script type="module" src="src/main.js"></script></body></html>
