@@ -27,6 +27,7 @@ test('actual collector determines correct treat and powerup voice, even when com
     for(const kind of ['treat','score','health']){
       const state=new GameState();state.zombies=[];
       const item=state.pickups.find(p=>p.kind===kind);
+      if(kind==='health')state.cats[index].health=60;
       state.cats[index].x=item.x;state.cats[index].y=item.y;
       state.cats[1-index].x=20;state.cats[1-index].y=20;
       state.active=1-index; // Collecting cat is specifically not controlled.

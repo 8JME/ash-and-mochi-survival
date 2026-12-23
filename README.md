@@ -2,11 +2,11 @@
 
 An original, top-down 2D browser survival adventure in which two domestic cats must escape a modern suburban zombie outbreak together. It is being built incrementally, with a playable version at each major development milestone.
 
-## Current release: v0.7.2 — Mobile touch control polish
+## Current release: v0.8.0 — Traversable overpass and renewable health pickups
 
 ### Play
 
-Open **dist/ash-and-mochi-level-1-v0.7.2.html** directly in a desktop browser. All six animated character PNGs, 16 active audio clips, scripts, and styles are embedded. Nothing needs to be installed; no internet connection is required. The start screen pauses all gameplay. Select Play title music to hear the menu track; Start Level 1 transitions to the gameplay soundtrack. Main menu returns to the title screen.
+Open **dist/ash-and-mochi-level-1-v0.8.html** directly in a desktop browser. All six animated character PNGs, 16 active audio clips, scripts, and styles are embedded. Nothing needs to be installed; no internet connection is required. The start screen pauses all gameplay. Select Play title music to hear the menu track; Start Level 1 transitions to the gameplay soundtrack. Main menu returns to the title screen.
 
 | Control | Action |
 | --- | --- |
@@ -20,7 +20,7 @@ Open **dist/ash-and-mochi-level-1-v0.7.2.html** directly in a desktop browser. A
 | Continue as remaining cat | Resume a run following the loss of a companion |
 | Sound on/off, volume sliders | Toggle audio and adjust master, music, effects, and voice levels |
 
-The other cat follows automatically, including around corners through recent leader positions. Try to keep both cats alive and reach the marked safe-zone entrance. A cat that reaches safety is permanently locked and immune for this level; the remaining active cat becomes the only controllable character. If one cat dies, the player may continue with the survivor. Gameplay and the corpse reanimation timer freeze while the loss dialog is open; the five-second countdown begins when Continue is selected. If neither survives, the run ends only after their joint farewell. Zombies patrol, pursue visible cats and cause contact damage. Gold fish-shaped treats and green collectibles add 100 survival points; first aid restores up to 35 HP. Each cat has a separate treat meow and other power-up meow, attributed to the actual collector. A southern overpass carries a raised north–south road across the east–west surface street. Cats can run under the deck; it fades while either cat is underneath. Audio begins after the first input gesture, with adjustable volume. This release includes no weapons or alien drops yet.
+The other cat follows automatically, including around corners through recent leader positions. Try to keep both cats alive and reach the marked safe-zone entrance. A cat that reaches safety is permanently locked and immune for this level; the remaining active cat becomes the only controllable character. If one cat dies, the player may continue with the survivor. Gameplay and the corpse reanimation timer freeze while the loss dialog is open; the five-second countdown begins when Continue is selected. If neither survives, the run ends only after their joint farewell. Zombies patrol, pursue visible cats and cause contact damage. Gold fish-shaped treats and green collectibles add 100 survival points; first aid restores up to 35 HP and can only be collected by an active cat below 100 HP. After collection it respawns at a new randomized, unobstructed ground location after 30 seconds of gameplay; a pink minimap marker shows its location. Each cat has a separate treat meow and other power-up meow, attributed to the actual collector. A southern overpass carries a raised north–south road across the east–west surface street. Enter the north or south ramp along the north–south road to walk on the deck. The east–west street still passes underneath; the deck fades while a ground-level cat is underneath. Elevated and ground actors cannot strike or collect across layers. Audio begins after the first input gesture, with adjustable volume. This release includes no weapons or alien drops yet.
 
 ## Development
 
@@ -41,7 +41,9 @@ Open http://127.0.0.1:8080 for the native modular source version. Stop the serve
 | index.html / styles.css | Accessible game shell, HUD, controls |
 | src/config.js | Dimensions and shared gameplay constants |
 | src/level.js | Fictional map geometry, locations, pickups and spawns |
-| src/collision.js | Geometry, wall sliding, line of sight and obstacle steering |
+| src/collision.js | Geometry, wall sliding, surface collision, line of sight and obstacle steering |
+| src/elevation.js | Bridge ramps, entry/exit rules and cross-layer companion routing |
+| src/pickups.js | Pickup eligibility, 30-second health cooldown and safe randomized respawn |
 | src/actors.js | Cat movement, companion behavior, zombie AI |
 | src/game-state.js | Rules, scoring, health, character lockout, win/loss and campaign result |
 | src/life-cycle.js | Death bodies, spirit following, reanimation and farewell sequencing |
@@ -196,3 +198,17 @@ The project is static and uses only relative asset and module paths. Commit the 
 - Scope standard and WebKit-prefixed user-selection and touch-callout suppression to game buttons, control groups and the game canvas. Suppress native contextmenu, selectstart and dragstart events on these interaction areas, but retain ordinary page/story text selection and normal button click activation.
 - Held movement/sprint controls continue using pointer capture and prevent default gestures; ordinary buttons use touch-action manipulation to preserve click behavior. The regression tests cover multi-touch direction/sprint, release/cancel, suppression of native events and unblocked ordinary button clicks.
 - All 35 automated tests pass; physical mobile browser confirmation is pending.
+
+### 2026-12-23 — v0.8.0 playable overpass and renewable health pickups
+
+- Added a separate bridge elevation identified by bridgeId. Actors must approach through the north/south ramp entrances; guardrail sides cannot be crossed and ground-level ramp sides/piers are solid. Shortened the southern ramp from 54 to 40 pixels to give the approach enough clearance. The existing east–west underpass remains open.
+- Render ground actors below the overhead deck and elevated actors on top; fade the deck only for living ground-level cats underneath. Companion AI routes to a ramp, including moving around the solid side if starting beneath the bridge. Zombie sight/attacks and pickup collection require the same elevation. Fallen bodies and reanimated cats retain their death elevation.
+- Existing first-aid item (initial position 963,535) restores up to 35 HP only for active injured cats; a full-health cat cannot consume or reserve it. If both cats overlap the item, an eligible injured cat receives it. Gold fish score treats and green score items are unchanged.
+- Each collected first-aid item returns after 30 seconds of active simulation, not wall-clock time during a loss prompt, at a different randomly selected traversable ground location. Spawn validation excludes solid obstacles, bridge deck occlusion, safe zone, previous location vicinity, other pickups and actors. Bounded random sampling with a grid fallback avoids infinite retries. The minimap now marks available health pickups in pink. Restart restores the original spawn.
+- All 43 tests passed before the road-art refinement, including both bridge directions, blocked side entry/exit, cross-layer sight/attack/collection, companion routing, reanimated cat elevation, injured-only pickup, repeated random respawns and paused timer. Real desktop/mobile playtesting of this release remains pending.
+
+#### v0.8.0 visual refinement — seamless overpass
+
+- User identified mismatched ramp gradients, asphalt widths and dark horizontal deck end trim. Ground streets, approach ramps and overhead deck now share the same asphalt, curb dimensions and lane-paint palette. World-aligned dash placement clips marks at each segment boundary so the north–south centerline flows continuously.
+- Removed the abrupt dark cross-road end cap and retained raised guardrails, side faces, piers, underside shadow, ground-level deck fading and the existing rendering order.
+- This is a rendering-only refinement within the pending v0.8.0 release. No collision geometry, elevations, companion behavior or item rules were changed. All 44 automated tests pass, including pixel-command consistency at all four joins and full gameplay regression coverage.

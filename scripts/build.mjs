@@ -12,7 +12,7 @@ import { AUDIO_ASSETS } from '../src/audio-assets.js';
  */
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const read = name => fs.readFile(path.join(root, name), 'utf8');
-const order = ['config','level','collision','actors','life-cycle','game-state','input','sprites','roads','world-renderer','renderer','viewport','ui','audio-assets','audio','main'];
+const order = ['config','level','elevation','collision','pickups','actors','life-cycle','game-state','input','sprites','roads','world-renderer','renderer','viewport','ui','audio-assets','audio','main'];
 const assets = {};
 for (const [key,file] of Object.entries(CONFIG.assets)) assets[key] = 'data:image/png;base64,'+(await fs.readFile(path.join(root,file))).toString('base64');
 const audio={};
@@ -35,5 +35,5 @@ const html = (await read('index.html'))
   .replace('<link rel="stylesheet" href="styles.css">','<style>'+await read('styles.css')+'</style>')
   .replace('<script type="module" src="src/main.js"></script>','<script>'+bundle+'</script>');
 await fs.mkdir(path.join(root,'dist'),{recursive:true});
-await fs.writeFile(path.join(root,'dist','ash-and-mochi-level-1-v0.7.2.html'),html);
-console.log('Standalone build created: dist/ash-and-mochi-level-1-v0.7.2.html');
+await fs.writeFile(path.join(root,'dist','ash-and-mochi-level-1-v0.8.html'),html);
+console.log('Standalone build created: dist/ash-and-mochi-level-1-v0.8.html');

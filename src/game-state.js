@@ -1,11 +1,12 @@
 import { createLevel } from './level.js';
+import { updatePickups } from './pickups.js';
 import { createCats, createZombies, updatePlayer, updateCompanion, updateZombie } from './actors.js';
 import { distance, inRect } from './collision.js';
 import { createDeathEntities, advanceBodies, followGhost, farewellText, FAREWELL_DURATION } from './life-cycle.js';
 
 /** The simulation owns all survival and story state; the renderer never changes it. */
 export class GameState {
-  constructor(){this.reset();}
+  constructor(random=Math.random){this.random=random;this.reset();}
   reset(){
     this.level=createLevel();
     this.cats=createCats(this.level);
@@ -106,7 +107,7 @@ export class GameState {
     updatePlayer(this.level,leader,input,dt);
     // The remaining active cat alone follows; safe and dead cats never move.
     if(!this.trail.length||distance(leader,this.trail.at(-1))>=16){
-      this.trail.push({x:leader.x,y:leader.y});if(this.trail.length>40)this.trail.shift();
+      this.trail.push({x:leader.x,y:leader.y,bridgeId:leader.bridgeId});if(this.trail.length>40)this.trail.shift();
     }
     for(const cat of this.controllable)if(cat!==leader)updateCompanion(this.level,cat,leader,this.trail,dt);
     this.markArrivals();this.resolveOutcome();
@@ -114,14 +115,7 @@ export class GameState {
     for(const zombie of this.zombies)updateZombie(this.level,zombie,this.controllable,dt);
     this.markDeaths();
     if(this.status!=='playing')return;
-    for(const item of this.pickups){
-      const cat=this.controllable.find(c=>distance(item,c)<22);
-      if(!item.collected&&cat){
-        item.collected=true;item.collectedBy=cat.name;
-        if(item.kind==='score'||item.kind==='treat')this.score+=100;
-        else cat.health=Math.min(100,cat.health+35);
-      }
-    }
+    updatePickups(this,this.random);
     for(const ghost of this.ghosts)followGhost(ghost,this.leader,dt);
   }
 }

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createLevel} from '../src/level.js';
 import {blocked,moveActor} from '../src/collision.js';
-import {laneMarkings,rectanglesOverlap,underBridge,drawBridgeDeck} from '../src/roads.js';
+import {laneMarkings,rectanglesOverlap,underBridge,drawBridgeDeck,drawGroundRoads,drawBridgeBase,ROAD_STYLE} from '../src/roads.js';
 import {GameState} from '../src/game-state.js';
 import {audioSnapshot,audioEvents,GameAudio} from '../src/audio.js';
 
@@ -95,4 +95,27 @@ test('file-backed audio graph starts loops once, supports volume buses and mute'
     sound.setEnabled(false);assert.equal(sound.master.gain.value,0);
     const n=starts.length;sound.play('hurt');assert.equal(starts.length,n);
   }finally{globalThis.AudioContext=oldAudio;globalThis.fetch=oldFetch;}
+});
+
+test('bridge road surface matches approach width, asphalt and continuous lane paint',()=>{
+  const level=createLevel(),bridge=level.overpasses[0];
+  const [north,south]=bridge.ramps;
+  const roads=level.roads.filter(r=>r.axis==='vertical'&&r.x===bridge.deck.x);
+  const segments=[roads[0],north,bridge.deck,south,roads[1]].map(r=>({...r,axis:'vertical'}));
+  const full={x:bridge.deck.x,y:0,w:bridge.deck.w,h:level.height,axis:'vertical'};
+  const paintedRows=marks=>marks.flatMap(m=>Array.from({length:m.h},(_,i)=>m.y+i));
+  assert.deepEqual(paintedRows(segments.flatMap(r=>laneMarkings([r],r))),paintedRows(laneMarkings([full],full)));
+  // Inspect actual raster commands on the joins; the road center and both
+  // edges of the asphalt must match, without a horizontal end-cap.
+  const fills=[];
+  const ctx={fillStyle:'',globalAlpha:1,save(){},restore(){},fillRect(x,y,w,h){fills.push({x,y,w,h,color:this.fillStyle});}};
+  drawGroundRoads(ctx,roads);
+  drawBridgeBase(ctx,bridge);
+  drawBridgeDeck(ctx,bridge,[]);
+  const colorAt=(x,y)=>fills.findLast(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h)?.color;
+  for(const y of [689,690,729,730,884,885,924,925]){
+    for(const x of [bridge.deck.x+12,bridge.deck.x+24,bridge.deck.x+bridge.deck.w-13]){
+      assert.equal(colorAt(x,y),ROAD_STYLE.asphalt,'seam at '+x+','+y);
+    }
+  }
 });

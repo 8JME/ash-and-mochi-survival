@@ -1,4 +1,5 @@
 import { CONFIG } from './config.js';
+import { sameElevation, rampWaypoint, bridgeBounds } from './elevation.js';
 import { distance, clearSight, moveActor, steer } from './collision.js';
 
 /** Create fresh entities on restart: no mutable state is shared across runs. */
@@ -29,11 +30,12 @@ export function updatePlayer(level, cat, input, dt) {
  */
 export function updateCompanion(level, cat, leader, trail, dt) {
   const gap = distance(cat, leader);
-  if (gap <= CONFIG.cat.followDistance) { cat.mode = 'idle'; return; }
-  const target = clearSight(level, cat, leader) ? leader :
+  if (sameElevation(cat,leader)&&gap <= CONFIG.cat.followDistance) { cat.mode = 'idle'; return; }
+  const target = !sameElevation(cat,leader) ? rampWaypoint(level,cat,leader) :
+    clearSight(level, cat, leader) ? leader :
     trail.findLast(p => distance(p, cat) > 22 && clearSight(level, cat, p)) || leader;
   const sprinting = gap > 90;
-  const moved = steer(level, cat, target, sprinting ? cat.sprint : cat.walk, dt);
+  const moved = steer(level, cat, target, sprinting ? cat.sprint : cat.walk, dt,10,!sameElevation(cat,leader));
   cat.mode = moved ? (sprinting ? 'sprint' : 'walk') : 'idle';
   if (moved) cat.phase += dt * (sprinting ? 12 : 7);
   cat.stamina = Math.min(100, cat.stamina + dt * CONFIG.cat.staminaRegen);
@@ -59,10 +61,19 @@ export function updateZombie(level, zombie, cats, dt) {
     }
     return;
   }
-  const destination = target || {
+  let destination = target || {
     x: zombie.home.x + Math.cos(zombie.clock) * 40,
-    y: zombie.home.y + Math.sin(zombie.clock) * 32
+    y: zombie.home.y + Math.sin(zombie.clock) * 32,bridgeId:zombie.home.bridgeId
   };
+  if(!sameElevation(zombie,destination))destination=rampWaypoint(level,zombie,destination,9);
+  else if(zombie.bridgeId&&!target){
+    const bridge=(level.overpasses||[]).find(b=>b.id===zombie.bridgeId);
+    if(bridge){
+      const b=bridgeBounds(bridge,9);
+      destination.x=Math.max(b.left,Math.min(b.right,destination.x));
+      destination.y=Math.max(b.north+2,Math.min(b.south-2,destination.y));
+    }
+  }
   const speed = target ? rules.chaseSpeed : rules.patrolSpeed;
   if (zombie.catName) {
     const before = {x:zombie.x, y:zombie.y};

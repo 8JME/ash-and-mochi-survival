@@ -7,7 +7,7 @@ export const FAREWELL_DURATION=6;
 export function createDeathEntities(cat) {
   cat.life='dead';cat.health=0;cat.mode='idle';
   return {
-    body:{name:cat.name,x:cat.x,y:cat.y,dir:cat.dir,phase:0,age:0,reanimated:false},
+    body:{name:cat.name,x:cat.x,y:cat.y,bridgeId:cat.bridgeId,dir:cat.dir,phase:0,age:0,reanimated:false},
     ghost:{name:cat.name,x:cat.x,y:cat.y,dir:cat.dir,phase:0,mode:'idle',departed:false}
   };
 }
@@ -19,7 +19,7 @@ export function advanceBodies(bodies,zombies,dt) {
     body.age+=dt;
     if(body.age+1e-8<REANIMATION_DELAY)continue;
     body.reanimated=true;
-    zombies.push({name:body.name,catName:body.name,x:body.x,y:body.y,home:{x:body.x,y:body.y},
+    zombies.push({name:body.name,catName:body.name,x:body.x,y:body.y,bridgeId:body.bridgeId,home:{x:body.x,y:body.y,bridgeId:body.bridgeId},
       dir:body.dir,facing:body.dir,phase:0,mode:'walk',clock:0,cooldown:0,alerted:false});
   }
 }

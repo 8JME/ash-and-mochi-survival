@@ -1,0 +1,47 @@
+/** Bridge geometry and layer transitions. Ground collision remains independent. */
+export const sameElevation = (a,b) => (a.bridgeId ?? null)===(b.bridgeId ?? null);
+
+export function bridgeBounds(bridge,radius=10) {
+  const top=Math.min(...bridge.ramps.map(r=>r.y),bridge.deck.y);
+  const bottom=Math.max(...bridge.ramps.map(r=>r.y+r.h),bridge.deck.y+bridge.deck.h);
+  return {left:bridge.deck.x+6+radius,right:bridge.deck.x+bridge.deck.w-6-radius,
+    north:top-radius,south:bottom+radius,center:bridge.deck.x+bridge.deck.w/2};
+}
+
+/** Crossing the north/south approach is the only way to change layers. */
+export function bridgeStep(level,actor,x,y,radius) {
+  const bridges=level.overpasses||[];
+  const current=bridges.find(b=>b.id===actor.bridgeId);
+  if(current){
+    const b=bridgeBounds(current,radius);
+    if(x<b.left||x>b.right)return {allowed:false};
+    return {allowed:true,bridgeId:y<b.north||y>b.south?null:current.id};
+  }
+  for(const bridge of bridges){
+    const b=bridgeBounds(bridge,radius);
+    if(x<b.left||x>b.right||y<b.north||y>b.south)continue;
+    if((actor.y<=b.north&&y>actor.y)||(actor.y>=b.south&&y<actor.y))
+      return {allowed:true,bridgeId:bridge.id};
+  }
+  return {allowed:true,bridgeId:null};
+}
+
+/** Guide an actor to the appropriate ramp when following across elevations. */
+export function rampWaypoint(level,actor,target,radius=10) {
+  if(sameElevation(actor,target))return target;
+  const bridge=(level.overpasses||[]).find(b=>b.id===(actor.bridgeId??target.bridgeId));
+  if(!bridge)return target;
+  const b=bridgeBounds(bridge,radius);
+  const north=(actor.bridgeId?target.y:actor.y)<(b.north+b.south)/2;
+  const outside=north?b.north-4:b.south+4;
+  if(actor.bridgeId)return {x:b.center,y:outside,bridgeId:null};
+  // If underneath the structure, first go around the ramp's solid side.
+  if(north?actor.y>b.north:actor.y<b.south){
+    const side=actor.x<b.center?bridge.deck.x-radius-10:bridge.deck.x+bridge.deck.w+radius+10;
+    if(Math.abs(actor.x-side)>4)return {x:side,y:actor.y,bridgeId:null};
+    return {x:side,y:outside,bridgeId:null};
+  }
+  // Get centered beyond the ramp before attempting the climb.
+  if(Math.abs(actor.x-b.center)>8)return {x:b.center,y:outside,bridgeId:null};
+  return {x:b.center,y:north?b.north+24:b.south-24,bridgeId:bridge.id};
+}

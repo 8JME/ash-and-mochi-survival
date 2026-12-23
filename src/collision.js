@@ -1,3 +1,5 @@
+import { bridgeStep, sameElevation } from './elevation.js';
+
 /** Geometry and movement helpers; no rendering or input dependencies. */
 export function distance(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 export function inRect(point, rect) {
@@ -12,6 +14,17 @@ export function blocked(level, x, y, radius = 10) {
     return Math.hypot(x - closestX, y - closestY) < radius;
   });
 }
+/** Check an actor's intended step on the correct surface, without mutating it. */
+export function surfaceStep(level,actor,x,y,radius=10) {
+  if(x<radius||y<radius||x>level.width-radius||y>level.height-radius)return null;
+  const step=bridgeStep(level,actor,x,y,radius);
+  if(!step.allowed||(!step.bridgeId&&blocked(level,x,y,radius)))return null;
+  return step;
+}
+function moveOnSurface(level,actor,x,y,radius) {
+  const step=surfaceStep(level,actor,x,y,radius);
+  if(step){actor.x=x;actor.y=y;actor.bridgeId=step.bridgeId;}
+}
 /** Resolve each axis independently so actors slide along walls instead of sticking. */
 export function moveActor(level, actor, dx, dy, speed, dt, radius = 10) {
   const magnitude = Math.hypot(dx, dy);
@@ -20,8 +33,8 @@ export function moveActor(level, actor, dx, dy, speed, dt, radius = 10) {
   const nx = actor.x + dx * speed * dt;
   const ny = actor.y + dy * speed * dt;
   const beforeX = actor.x, beforeY = actor.y;
-  if (!blocked(level, nx, actor.y, radius)) actor.x = nx;
-  if (!blocked(level, actor.x, ny, radius)) actor.y = ny;
+  moveOnSurface(level,actor,nx,actor.y,radius);
+  moveOnSurface(level,actor,actor.x,ny,radius);
   if (actor.x !== beforeX || actor.y !== beforeY) {
     actor.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 2) : (dy < 0 ? 3 : 0);
     return true;
@@ -33,6 +46,8 @@ export function moveActor(level, actor, dx, dy, speed, dt, radius = 10) {
  * even a thin barrier from being skipped between discrete line-of-sight samples.
  */
 export function clearSight(level, a, b) {
+  if(!sameElevation(a,b))return false;
+  if(a.bridgeId)return true; // Raised corridor is free of ground obstacles.
   for (const o of level.obstacles) {
     let near = 0, far = 1;
     for (const [origin, delta, min, max] of [
@@ -68,13 +83,13 @@ export function steer(level, actor, target, speed, dt, radius = 10, arrive = fal
     const heading = actor.avoidHeading;
     heading.remaining -= dt;
     if (heading.remaining > 0 &&
-        !blocked(level, actor.x + heading.dx * lookAhead, actor.y + heading.dy * lookAhead, radius) &&
+        surfaceStep(level,actor,actor.x+heading.dx*lookAhead,actor.y+heading.dy*lookAhead,radius) &&
         moveActor(level, actor, heading.dx, heading.dy, speed, dt, radius)) return true;
     actor.avoidHeading = null;
   }
   for (const offset of [0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2]) {
     const dx = Math.cos(angle + offset), dy = Math.sin(angle + offset);
-    if (!blocked(level, actor.x + dx * lookAhead, actor.y + dy * lookAhead, radius)) {
+    if (surfaceStep(level,actor,actor.x+dx*lookAhead,actor.y+dy*lookAhead,radius)) {
       const moved = moveActor(level, actor, dx, dy, speed, dt, radius);
       if (arrive && moved && offset !== 0) actor.avoidHeading = {dx,dy,remaining:.30};
       if (moved || !arrive) return moved;

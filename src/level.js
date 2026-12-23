@@ -33,10 +33,11 @@ export function createLevel() {
   const safeHouse = { x: 1450, y: 96, w: 186, h: 117, color: '#617962', name: 'Safe house' };
   const safeZone = { x: 1494, y: 210, w: 100, h: 65 };
   // The north–south raised road crosses the lower east–west road.
-  // Only its ramps and support piers are solid at ground level.
+  // Ramps stay solid from the sides; elevation transitions open their end entrances.
   const overpasses = [{
+    id: 'south-overpass',
     deck: { x: 550, y: 730, w: 114, h: 155 },
-    ramps: [{ x: 550, y: 690, w: 114, h: 40 }, { x: 550, y: 885, w: 114, h: 54 }],
+    ramps: [{ x: 550, y: 690, w: 114, h: 40 }, { x: 550, y: 885, w: 114, h: 40 }],
     piers: [{ x: 554, y: 734, w: 14, h: 16 }, { x: 646, y: 734, w: 14, h: 16 },
       { x: 554, y: 868, w: 14, h: 15 }, { x: 646, y: 868, w: 14, h: 15 }]
   }];
@@ -47,7 +48,7 @@ export function createLevel() {
       { x: 0, y: 418, w: 1728, h: 108, axis: 'horizontal' },
       { x: 0, y: 752, w: 1728, h: 112, axis: 'horizontal' },
       { x: 550, y: 0, w: 114, h: 690, axis: 'vertical' },
-      { x: 550, y: 939, w: 114, h: 21, axis: 'vertical' },
+      { x: 550, y: 925, w: 114, h: 35, axis: 'vertical' },
       { x: 1230, y: 0, w: 114, h: 960, axis: 'vertical' }
     ],
     obstacles: [...houses, ...vehicles, ...barriers, safeHouse,

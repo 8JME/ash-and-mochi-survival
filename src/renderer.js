@@ -25,13 +25,16 @@ export class Renderer {
       ...state.bodies.filter(b=>!b.reanimated).map(body=>({object:body,isBody:true})),
       ...state.zombies.map(z => ({ object: z, isCat: false }))
     ].sort((a, b) => a.object.y - b.object.y);
-    for (const entry of actors) {
+    const drawActor=entry=>{
       if(entry.isBody)this.body(entry.object);
       else if(entry.isCat)this.cat(entry.object,entry.selected);
       else if(entry.object.catName)this.zombieCat(entry.object);
       else this.zombie(entry.object);
-    }
+    };
+    // Ground actors are below the deck; raised actors must be painted above it.
+    for(const entry of actors.filter(e=>!e.object.bridgeId))drawActor(entry);
     for(const bridge of state.level.overpasses)drawBridgeDeck(ctx,bridge,state.cats.filter(c=>c.life!=='dead'));
+    for(const entry of actors.filter(e=>e.object.bridgeId))drawActor(entry);
     for(const ghost of state.ghosts)if(!ghost.departed)this.ghost(ghost,state);
     ctx.restore();
     this.minimap(state);
@@ -108,6 +111,7 @@ export class Renderer {
     ctx.fillStyle='#a4aa96';for(const b of state.level.overpasses){const r=b.deck;ctx.fillRect(x+r.x*sx,y+r.y*sy,r.w*sx,r.h*sy)}
     ctx.fillStyle='#9fa28e';for(const o of state.level.houses)ctx.fillRect(x+o.x*sx,y+o.y*sy,o.w*sx,o.h*sy);
     ctx.fillStyle='#c0ed95';const z=state.level.safeZone;ctx.fillRect(x+z.x*sx,y+z.y*sy,z.w*sx,z.h*sy);
+    for(const item of state.pickups.filter(p=>p.kind==='health'&&!p.collected)){ctx.fillStyle='#e5a6a0';ctx.fillRect(x+item.x*sx-1,y+item.y*sy-1,3,3);}
     for(const c of state.cats.filter(c=>c.life!=='dead')){ctx.fillStyle=c.life==='safe'?'#a3d98c':c===state.leader?'#f6d88e':'#dbe5ef';ctx.fillRect(x+c.x*sx-1,y+c.y*sy-1,3,3)}
     ctx.strokeStyle='#b7bba171';ctx.strokeRect(x+.5,y+.5,w-1,h-1);
   }

@@ -9,7 +9,7 @@ import {AUDIO_ASSETS} from '../src/audio-assets.js';
  * This checks bootstrap and the frame loop, not real browser visual quality.
  */
 test('standalone embeds six character atlases and completes its first game frame', async ()=>{
-  const html=await fs.readFile(new URL('../dist/ash-and-mochi-level-1-v0.7.2.html',import.meta.url),'utf8');
+  const html=await fs.readFile(new URL('../dist/ash-and-mochi-level-1-v0.8.html',import.meta.url),'utf8');
   let script=html.match(/<script>([\s\S]+)<\/script>/)[1];
   assert.equal((script.match(/data:image\/png;base64,/g)||[]).length,6);
   assert.equal((script.match(/data:audio\/[a-z0-9]+;base64,/gi)||[]).length,Object.keys(AUDIO_ASSETS).length);
