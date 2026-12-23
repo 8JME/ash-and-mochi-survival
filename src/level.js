@@ -54,6 +54,11 @@ export function createLevel() {
     obstacles: [...houses, ...vehicles, ...barriers, safeHouse,
       ...overpasses.flatMap(bridge => [...bridge.ramps, ...bridge.piers])],
     spawn: [{ x: 178, y: 729 }, { x: 137, y: 727 }],
+    // Eight non-overlapping, unobstructed spots behind the exterior home.
+    backyardSpawns: [
+      {x:108,y:550},{x:148,y:550},{x:188,y:550},{x:228,y:550},
+      {x:128,y:520},{x:168,y:520},{x:208,y:520},{x:248,y:520}
+    ],
     zombies: [
       { x: 430, y: 530 }, { x: 590, y: 642 }, { x: 700, y: 455 },
       { x: 980, y: 410 }, { x: 1140, y: 805 }, { x: 1285, y: 350 },

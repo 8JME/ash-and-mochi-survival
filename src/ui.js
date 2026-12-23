@@ -5,7 +5,7 @@ function setText(node,value){if(node.textContent!==value)node.textContent=value;
 function setHidden(node,hidden){if(node.hidden!==hidden)node.hidden=hidden;}
 export class GameUI {
   constructor(){
-    for(const id of ['score','objective','overlay','result','result-detail','continue-run','restart-result','farewell','switch','touch-switch'])
+    for(const id of ['score','objective','chapter-label','overlay','result','result-detail','continue-run','restart-result','farewell','switch','touch-switch'])
       this[id]=document.querySelector('#'+id);
   }
   update(state){
@@ -19,7 +19,8 @@ export class GameUI {
       card.classList.toggle('deceased',cat.life==='dead');card.classList.toggle('safe',cat.life==='safe');
     }
     const one=state.controllable.length===1?state.controllable[0].name:null;
-    setText(this.objective,state.status==='playing'?(one?'Guide '+one+' to the safe house.':'Reach the safe house with both cats.'):
+    setText(this['chapter-label'],state.opening?'ASH & MOCHI / LEVEL 01 · HOME':'ASH & MOCHI / LEVEL 01');
+    setText(this.objective,state.opening?state.opening.objective:state.status==='playing'?(one?'Guide '+one+' to the safe house.':'Reach the safe house with both cats.'):
       state.status==='grief'?'A companion has fallen.':state.status==='farewell'?'A final farewell.':
       state.status==='won'?'Safe house reached.':'The journey has ended.');
     this.switch.disabled=state.controllable.length<2||state.status!=='playing';

@@ -35,7 +35,7 @@ async function startGame() {
   const titleNote=document.querySelector('#title-audio-note');
   const main=document.querySelector('main');
   let scene='title';
-  const reset = () => { state.reset(); input.clear(); audio.reset(); };
+  const reset = () => { if(scene==='gameplay')state.startOpening();else state.reset(); input.clear(); audio.reset(); };
   const input = new Input(() => state.switchCat(), reset, ()=>scene==='gameplay'&&state.status==='playing');
   const expand=document.querySelector('#expand-game');
   let expanded=false;

@@ -34,3 +34,7 @@ All generated WAV files are 24 kHz PCM 16-bit, with stereo alternate music and m
 npm run generate:audio creates missing files only.
 
 npm run generate:audio -- --force will overwrite the default filenames. Do not run this when you want to preserve custom recordings.
+
+### v0.9.0 opening cue
+
+`home-warning.wav` is an original 4.2-second procedural distant siren and knock cue, played once when the backyard disturbance begins. Replace it through the manifest's `homeWarning` mapping if a custom recording is preferred. The existing title and Level 1 music remain untouched.

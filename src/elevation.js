@@ -4,8 +4,26 @@ export const sameElevation = (a,b) => (a.bridgeId ?? null)===(b.bridgeId ?? null
 export function bridgeBounds(bridge,radius=10) {
   const top=Math.min(...bridge.ramps.map(r=>r.y),bridge.deck.y);
   const bottom=Math.max(...bridge.ramps.map(r=>r.y+r.h),bridge.deck.y+bridge.deck.h);
-  return {left:bridge.deck.x+6+radius,right:bridge.deck.x+bridge.deck.w-6-radius,
-    north:top-radius,south:bottom+radius,center:bridge.deck.x+bridge.deck.w/2};
+  // Match the visible asphalt edges. The ramp's open ends are at the
+  // actual painted seam, not a radius-expanded invisible end wall.
+  const edge=Math.max(12,radius);
+  return {left:bridge.deck.x+edge,right:bridge.deck.x+bridge.deck.w-edge,
+    north:top,south:bottom,center:bridge.deck.x+bridge.deck.w/2};
+}
+
+/**
+ * The rectangular ramp supports are solid from the sides, but their end
+ * faces are open at the two approaches. Ground actors may move sideways
+ * right up to the seam without hitting an invisible radius-expanded wall.
+ */
+export function openRampFaces(level,y){
+  const ignored=new Set();
+  for(const bridge of level.overpasses||[]){
+    const b=bridgeBounds(bridge);
+    if(y<=b.north)ignored.add(bridge.ramps.find(r=>r.y===b.north));
+    if(y>=b.south)ignored.add(bridge.ramps.find(r=>r.y+r.h===b.south));
+  }
+  return ignored;
 }
 
 /** Crossing the north/south approach is the only way to change layers. */

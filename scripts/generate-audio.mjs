@@ -131,3 +131,16 @@ await writeWav('wind-ambient.wav',8,1,t=>{
   return .22*low*(.7+.3*Math.sin(TAU*t/4))*
     Math.min(1,t/.12,(8-t)/.12);
 });
+
+/** Muffled distant siren and three knocks outside the home; original cue. */
+const knockNoise=random(941);let knockLow=0,sirenPhase=0;
+await writeWav('home-warning.wav',4.2,1,t=>{
+  sirenPhase+=TAU*(460+110*Math.sin(TAU*t*.42))/rate;
+  knockLow+=(knockNoise()-knockLow)*.08;
+  let v=.11*Math.sin(sirenPhase)*Math.min(1,t/.6,(4.2-t)/.7);
+  for(const start of [1.35,1.91,2.82]){
+    const a=t-start;
+    if(a>=0&&a<.45)v+=Math.exp(-a*14)*Math.min(1,a/.012)*(.23*Math.sin(TAU*61*a)+.33*knockLow);
+  }
+  return v;
+});

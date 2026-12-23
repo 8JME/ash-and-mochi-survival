@@ -21,7 +21,7 @@ test('bridge is accessible at both ramps, exits to ground and blocks lateral fal
     assert.equal(a.bridgeId,bridge.id);assert.equal(underBridge(a,bridge),false);
     const y=a.y;
     move(level,a,1,0,30);
-    assert.equal(a.bridgeId,bridge.id);assert.ok(a.x<=bridge.deck.x+bridge.deck.w-16);assert.equal(a.y,y);
+    assert.equal(a.bridgeId,bridge.id);assert.ok(a.x<=bridge.deck.x+bridge.deck.w-12);assert.equal(a.y,y);
     move(level,a,0,dy,90);
     assert.equal(a.bridgeId,null);
     assert.ok(dy>0?a.y>925:a.y<690);
@@ -110,4 +110,27 @@ test('random spawn fallback finds clear space even with a constant obstructed ra
   const level=createLevel(),item=level.pickups.find(p=>p.kind==='health');
   const p=findHealthSpawn(level,item,level.pickups,[],()=>.5);
   assert.ok(p);assert.ok(validHealthSpawn(level,p,item,level.pickups,[]));
+});
+
+test('open ramp mouths permit travel along visible asphalt edges and lateral movement immediately outside',()=>{
+  const level=createLevel(),bridge=level.overpasses[0],d=bridge.deck;
+  for(const [y,dy] of [[686,1],[929,-1]]){
+    // The previous radius-expanded barrier stopped cats even when their
+    // center was entirely outside the ramp and moving parallel to its mouth.
+    const across={x:d.x-15,y,dir:2};
+    move(level,across,1,0,36);
+    assert.ok(across.x>d.x+d.w);assert.equal(across.bridgeId,null);
+    for(const x of [d.x+12,d.x+d.w-12,607]){
+      const cat={x,y,dir:0};
+      move(level,cat,0,dy,12);assert.equal(cat.bridgeId,bridge.id,'entry x='+x);
+      move(level,cat,0,-dy,12);assert.equal(cat.bridgeId,null,'exit x='+x);
+      assert.ok(Math.abs(cat.y-y)<.01);
+    }
+  }
+  // Side walls remain solid even though the two end faces are open.
+  for(const y of [700,915]){
+    const ground={x:d.x-20,y,dir:2};
+    move(level,ground,1,0,30);
+    assert.ok(ground.x<=d.x-10);assert.equal(ground.bridgeId,null);
+  }
 });

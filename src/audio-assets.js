@@ -7,6 +7,7 @@ export const AUDIO_ASSETS = Object.freeze({
   titleMusic:{title:'Substrate Decay',src:'assets/audio/title-screen.mp3',group:'music',loop:true,scene:'title',gain:.8},
   music:{title:'Level 1 background music',src:'assets/audio/level1-background.mp3',group:'music',loop:true,scene:'gameplay',gain:.8},
   ambience:{src:'assets/audio/wind-ambient.wav',group:'effects',loop:true,scene:'gameplay',gain:.8},
+  homeWarning:{src:'assets/audio/home-warning.wav',group:'effects',gain:.75},
   step:{src:'assets/audio/step.wav',group:'effects',gain:.55},
   sprint:{src:'assets/audio/sprint.wav',group:'effects',gain:.55},
   pickup:{src:'assets/audio/pickup.wav',group:'effects',gain:.7},

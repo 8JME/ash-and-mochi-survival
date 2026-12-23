@@ -1,4 +1,5 @@
 import { createLevel } from './level.js';
+import { HomeOpening, carryBackyardCrowd } from './story.js';
 import { updatePickups } from './pickups.js';
 import { createCats, createZombies, updatePlayer, updateCompanion, updateZombie } from './actors.js';
 import { distance, inRect } from './collision.js';
@@ -8,12 +9,39 @@ import { createDeathEntities, advanceBodies, followGhost, farewellText, FAREWELL
 export class GameState {
   constructor(random=Math.random){this.random=random;this.reset();}
   reset(){
+    this.opening=null;
     this.level=createLevel();
     this.cats=createCats(this.level);
     this.zombies=createZombies(this.level);
     this.pickups=this.level.pickups.map(p=>({...p,collected:false}));
     this.bodies=[];this.ghosts=[];this.active=0;this.score=0;this.status='playing';
     this.elapsed=0;this.trail=[];this.deathNotice=null;this.farewell=null;
+  }
+  /** Start the playable prologue without replacing the persistent cat objects. */
+  startOpening(){
+    this.reset();this.opening=new HomeOpening();this.level=this.opening.level;
+    this.cats.forEach((cat,i)=>Object.assign(cat,this.level.spawn[i]));
+    this.zombies=[];this.pickups=[];
+  }
+  /** Enter the original Level 1 at its original front-door spawn positions. */
+  enterNeighborhood(){
+    if(!this.opening)return;
+    const opening=this.opening,crowd=this.zombies;
+    this.opening=null;this.level=createLevel();
+    this.level.zombies.push(...carryBackyardCrowd(opening,crowd,this.level));
+    this.cats.forEach((cat,i)=>Object.assign(cat,this.level.spawn[i],{bridgeId:null,mode:'idle',dir:2}));
+    this.zombies=createZombies(this.level);
+    this.pickups=this.level.pickups.map(p=>({...p,collected:false}));
+    this.trail=[];
+  }
+  /** Shared player and companion movement across interior and exterior scenes. */
+  moveParty(input,dt){
+    const leader=this.leader;
+    updatePlayer(this.level,leader,input,dt);
+    if(!this.trail.length||distance(leader,this.trail.at(-1))>=16){
+      this.trail.push({x:leader.x,y:leader.y,bridgeId:leader.bridgeId});if(this.trail.length>40)this.trail.shift();
+    }
+    for(const cat of this.controllable)if(cat!==leader)updateCompanion(this.level,cat,leader,this.trail,dt);
   }
   get controllable(){return this.cats.filter(c=>c.life==='active'&&c.health>0);}
   get safeCats(){return this.cats.filter(c=>c.life==='safe');}
@@ -85,6 +113,10 @@ export class GameState {
     // The timer starts on the first gameplay frame after Continue is accepted.
     if(this.status==='won'||this.status==='lost'||this.status==='grief')return;
     dt=Math.max(0,Math.min(dt,.05));this.elapsed+=dt;
+    if(this.opening){
+      if(this.opening.update(this,input,dt))this.enterNeighborhood();
+      return;
+    }
     advanceBodies(this.bodies,this.zombies,dt);
     if(this.status==='farewell'){
       // The physical zombie cats can reanimate/patrol during the departing scene.
@@ -103,13 +135,7 @@ export class GameState {
       cat.hit=Math.max(0,(cat.hit||0)-dt);
       cat.resumeGrace=Math.max(0,(cat.resumeGrace||0)-dt);
     }
-    const leader=this.leader;
-    updatePlayer(this.level,leader,input,dt);
-    // The remaining active cat alone follows; safe and dead cats never move.
-    if(!this.trail.length||distance(leader,this.trail.at(-1))>=16){
-      this.trail.push({x:leader.x,y:leader.y,bridgeId:leader.bridgeId});if(this.trail.length>40)this.trail.shift();
-    }
-    for(const cat of this.controllable)if(cat!==leader)updateCompanion(this.level,cat,leader,this.trail,dt);
+    this.moveParty(input,dt);
     this.markArrivals();this.resolveOutcome();
     if(this.status!=='playing')return;
     for(const zombie of this.zombies)updateZombie(this.level,zombie,this.controllable,dt);

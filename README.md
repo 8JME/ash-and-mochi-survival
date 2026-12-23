@@ -2,11 +2,11 @@
 
 An original, top-down 2D browser survival adventure in which two domestic cats must escape a modern suburban zombie outbreak together. It is being built incrementally, with a playable version at each major development milestone.
 
-## Current release: v0.8.0 — Traversable overpass and renewable health pickups
+## Current release: v0.9.0 — The outbreak: playable home opening
 
 ### Play
 
-Open **dist/ash-and-mochi-level-1-v0.8.html** directly in a desktop browser. All six animated character PNGs, 16 active audio clips, scripts, and styles are embedded. Nothing needs to be installed; no internet connection is required. The start screen pauses all gameplay. Select Play title music to hear the menu track; Start Level 1 transitions to the gameplay soundtrack. Main menu returns to the title screen.
+Open **dist/ash-and-mochi-level-1-v0.9.html** directly in a desktop browser. All six animated character PNGs, 17 active audio clips, scripts, and styles are embedded. Nothing needs to be installed; no internet connection is required. The start screen pauses all gameplay. Select Play title music to hear the menu track; Start Level 1 transitions to the gameplay soundtrack. Main menu returns to the title screen.
 
 | Control | Action |
 | --- | --- |
@@ -20,7 +20,7 @@ Open **dist/ash-and-mochi-level-1-v0.8.html** directly in a desktop browser. All
 | Continue as remaining cat | Resume a run following the loss of a companion |
 | Sound on/off, volume sliders | Toggle audio and adjust master, music, effects, and voice levels |
 
-The other cat follows automatically, including around corners through recent leader positions. Try to keep both cats alive and reach the marked safe-zone entrance. A cat that reaches safety is permanently locked and immune for this level; the remaining active cat becomes the only controllable character. If one cat dies, the player may continue with the survivor. Gameplay and the corpse reanimation timer freeze while the loss dialog is open; the five-second countdown begins when Continue is selected. If neither survives, the run ends only after their joint farewell. Zombies patrol, pursue visible cats and cause contact damage. Gold fish-shaped treats and green collectibles add 100 survival points; first aid restores up to 35 HP and can only be collected by an active cat below 100 HP. After collection it respawns at a new randomized, unobstructed ground location after 30 seconds of gameplay; a pink minimap marker shows its location. Each cat has a separate treat meow and other power-up meow, attributed to the actual collector. A southern overpass carries a raised north–south road across the east–west surface street. Enter the north or south ramp along the north–south road to walk on the deck. The east–west street still passes underneath; the deck fades while a ground-level cat is underneath. Elevated and ground actors cannot strike or collect across layers. Audio begins after the first input gesture, with adjustable volume. This release includes no weapons or alien drops yet.
+Level 1 begins inside a fictional house. Explore, listen for a distant siren and knocking, watch the backyard crowd gather, then bring both cats to the marked front door. The neighborhood begins once they escape together. The other cat follows automatically, including around corners through recent leader positions. Try to keep both cats alive and reach the marked safe-zone entrance. A cat that reaches safety is permanently locked and immune for this level; the remaining active cat becomes the only controllable character. If one cat dies, the player may continue with the survivor. Gameplay and the corpse reanimation timer freeze while the loss dialog is open; the five-second countdown begins when Continue is selected. If neither survives, the run ends only after their joint farewell. Zombies patrol, pursue visible cats and cause contact damage. Gold fish-shaped treats and green collectibles add 100 survival points; first aid restores up to 35 HP and can only be collected by an active cat below 100 HP. After collection it respawns at a new randomized, unobstructed ground location after 30 seconds of gameplay; a pink minimap marker shows its location. Each cat has a separate treat meow and other power-up meow, attributed to the actual collector. A southern overpass carries a raised north–south road across the east–west surface street. Enter the north or south ramp along the north–south road to walk on the deck. The east–west street still passes underneath; the deck fades while a ground-level cat is underneath. Elevated and ground actors cannot strike or collect across layers. Audio begins after the first input gesture, with adjustable volume. This release includes no weapons or alien drops yet.
 
 ## Development
 
@@ -45,7 +45,10 @@ Open http://127.0.0.1:8080 for the native modular source version. Stop the serve
 | src/elevation.js | Bridge ramps, entry/exit rules and cross-layer companion routing |
 | src/pickups.js | Pickup eligibility, 30-second health cooldown and safe randomized respawn |
 | src/actors.js | Cat movement, companion behavior, zombie AI |
-| src/game-state.js | Rules, scoring, health, character lockout, win/loss and campaign result |
+| src/game-state.js | Rules, scoring, health, character lockout, scene transitions, win/loss and campaign result |
+| src/interiors.js | Reusable interior collision geometry and furnishings |
+| src/story.js | Home opening events, crowd progression and exit condition |
+| src/interior-renderer.js | Home pixel-art rendering and front-door marker |
 | src/life-cycle.js | Death bodies, spirit following, reanimation and farewell sequencing |
 | src/viewport.js | Responsive logical viewport sizing |
 | src/input.js | Keyboard and touch input |
@@ -212,3 +215,19 @@ The project is static and uses only relative asset and module paths. Commit the 
 - User identified mismatched ramp gradients, asphalt widths and dark horizontal deck end trim. Ground streets, approach ramps and overhead deck now share the same asphalt, curb dimensions and lane-paint palette. World-aligned dash placement clips marks at each segment boundary so the north–south centerline flows continuously.
 - Removed the abrupt dark cross-road end cap and retained raised guardrails, side faces, piers, underside shadow, ground-level deck fading and the existing rendering order.
 - This is a rendering-only refinement within the pending v0.8.0 release. No collision geometry, elevations, companion behavior or item rules were changed. All 44 automated tests pass, including pixel-command consistency at all four joins and full gameplay regression coverage.
+
+### 2026-12-23 — v0.9.0 phase one: The outbreak
+
+- Preserved the published v0.8.0 baseline (commit d12920e). Start Level 1 now opens an interactive fictional home interior, with a living room, kitchen, bedroom, furniture collision, windows and front door; the previous neighborhood remains unchanged.
+- The first warning arrives after 1.2 simulation seconds, with a generated distant-siren/knocking sound; progressively more zombies gather in the backyard. At five seconds, the exit is highlighted and the objective instructs the player to escape. The back wall prevents combat during this short tutorial, and the player may explore indefinitely. No human survivors, weapons or alien intervention are included in this phase.
+- The active cat must reach the front-door zone with the companion nearby and visible. The transition carries the existing cat objects, health, stamina, score and selected cat to the original outdoor spawn positions, resets only the local enemy/pickup population and breadcrumb trail. Restart begins at home; Main menu restores the title scene. No changes to neighborhood survival, bridge, health or farewell rules.
+- Added a replaceable home-warning.wav (original procedural cue; no external downloads), generated by the existing audio script without overwriting supplied tracks. The standalone and modular build include the same assets.
+- Added a separate interior geometry module, renderer and opening story module; the renderer caches scene backdrops and recalculates the camera viewport when switching levels.
+- Future roadmap: human survivors and transformations, a playable safe-house interlude, improvised equipment and a larger horde in Level 2, followed by an original extraterrestrial warrior civilization's technology drop. If one cat was lost, a later story reward may reveal its recovered, healed physical body. Companion or memory hints are an optional future enhancement. No alien recovery or hints mechanic implemented yet.
+- All 48 automated tests pass, including both lead-cat transitions, health/stamina preservation, door gating, sound event, reset and compiled browser-UI regression. Live desktop and mobile visual/audio playtesting remains pending.
+
+#### v0.9.0 continuity and overpass collision refinement
+
+- User confirmed the opening plays well but noted the backyard crowd vanished when the cats left the house. Transfer every zombie actually spawned in the opening to a distinct, clear backyard location behind the exterior home; preserve its opening ID and approximate relative placement. The original eight street zombies remain. An early escape carries fewer crowd zombies; waiting for all eight yields sixteen total. Restart clears the crowd.
+- Corrected the invisible radius-expanded collision at the two ramp mouths. Elevation transitions now occur at the actual road seams; the open end of each ramp does not block ground movement just outside the entrance. Raised collision spans the visible asphalt width, while ramp sides, piers, deck rail limits and independent ground/upper interaction rules remain.
+- All 51 automated tests pass, including early/late exact crowd continuity, distinct spawn placement, both visible asphalt edges, lateral approach movement, and a complete survival route with sixteen active zombies. Physical browser verification of the two reported issues is pending.

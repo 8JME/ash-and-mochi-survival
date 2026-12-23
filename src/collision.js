@@ -1,4 +1,4 @@
-import { bridgeStep, sameElevation } from './elevation.js';
+import { bridgeStep, sameElevation, openRampFaces } from './elevation.js';
 
 /** Geometry and movement helpers; no rendering or input dependencies. */
 export function distance(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
@@ -6,9 +6,10 @@ export function inRect(point, rect) {
   return point.x >= rect.x && point.x <= rect.x + rect.w &&
          point.y >= rect.y && point.y <= rect.y + rect.h;
 }
-export function blocked(level, x, y, radius = 10) {
+export function blocked(level, x, y, radius = 10, ignored = null) {
   if (x < radius || y < radius || x > level.width - radius || y > level.height - radius) return true;
   return level.obstacles.some(o => {
+    if(ignored?.has(o))return false;
     const closestX = Math.max(o.x, Math.min(x, o.x + o.w));
     const closestY = Math.max(o.y, Math.min(y, o.y + o.h));
     return Math.hypot(x - closestX, y - closestY) < radius;
@@ -18,7 +19,7 @@ export function blocked(level, x, y, radius = 10) {
 export function surfaceStep(level,actor,x,y,radius=10) {
   if(x<radius||y<radius||x>level.width-radius||y>level.height-radius)return null;
   const step=bridgeStep(level,actor,x,y,radius);
-  if(!step.allowed||(!step.bridgeId&&blocked(level,x,y,radius)))return null;
+  if(!step.allowed||(!step.bridgeId&&blocked(level,x,y,radius,openRampFaces(level,y))))return null;
   return step;
 }
 function moveOnSurface(level,actor,x,y,radius) {

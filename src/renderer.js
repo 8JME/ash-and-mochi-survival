@@ -2,16 +2,23 @@ import { CONFIG } from './config.js';
 import { makeWorldCanvas } from './world-renderer.js';
 import { spriteSelection, zombieSpriteSelection } from './sprites.js';
 import { drawBridgeDeck } from './roads.js';
+import { makeHomeCanvas,drawHomeExit } from './interior-renderer.js';
+import { resizeViewport } from './viewport.js';
 
 /** Canvas rendering only: no gameplay state is mutated by this class. */
 export class Renderer {
   constructor(canvas, level, atlases) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d');
     this.ctx.imageSmoothingEnabled = false;
-    this.world = makeWorldCanvas(level); this.atlases = atlases;
+    this.level=level;this.world = makeWorldCanvas(level); this.atlases = atlases;
     this.camera = { x: 0, y: 0 };
   }
   draw(state) {
+    if(this.level!==state.level){
+      this.level=state.level;
+      this.world=state.opening?makeHomeCanvas(state.level):makeWorldCanvas(state.level);
+      resizeViewport(this.canvas,state.level);
+    }
     const { ctx, canvas } = this;
     const target = state.leader;
     const cam = this.camera;
@@ -19,6 +26,7 @@ export class Renderer {
     cam.y = Math.round(Math.max(0, Math.min(state.level.height - canvas.height, target.y - canvas.height / 2)));
     ctx.drawImage(this.world, cam.x, cam.y, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
     ctx.save(); ctx.translate(-cam.x, -cam.y);
+    if(state.opening)drawHomeExit(ctx,state.opening,state.elapsed);
     for (const item of state.pickups) if (!item.collected) this.pickup(item, state.elapsed);
     const actors = [
       ...state.cats.filter(c=>c.life!=='dead').map(cat => ({ object: cat, isCat: true, selected: cat === state.leader&&cat.life==='active' })),
@@ -37,7 +45,7 @@ export class Renderer {
     for(const entry of actors.filter(e=>e.object.bridgeId))drawActor(entry);
     for(const ghost of state.ghosts)if(!ghost.departed)this.ghost(ghost,state);
     ctx.restore();
-    this.minimap(state);
+    if(!state.opening)this.minimap(state);
   }
   cat(cat, selected) {
     const { ctx } = this;

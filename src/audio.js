@@ -7,7 +7,7 @@ import { AUDIO_ASSETS } from './audio-assets.js';
 export function audioSnapshot(state) {
   return {
     active:state.active,status:state.status,elapsed:state.elapsed,
-    score:state.score,health:state.cats.map(c=>c.health),
+    openingStage:state.opening?.stage,score:state.score,health:state.cats.map(c=>c.health),
     items:state.pickups.map(p=>p.collected),alerts:state.zombies.map(z=>z.alerted)
   };
 }
@@ -19,6 +19,7 @@ export function audioEvents(previous,state) {
   if(state.score>previous.score)events.push('pickup');
   if(state.cats.some((c,i)=>c.health<previous.health[i]))events.push('hurt');
   if(state.pickups.some((p,i)=>p.kind==='health'&&p.collected&&!previous.items[i]))events.push('heal');
+  if(state.opening?.stage==='warning'&&previous.openingStage!=='warning')events.push('homeWarning');
   if(state.zombies.some((z,i)=>z.alerted&&!previous.alerts[i]))events.push('alert');
   if(state.status!==previous.status&&state.status!=='playing')events.push(state.status);
   // The actual collector may be the companion, not the currently controlled cat.

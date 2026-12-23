@@ -9,7 +9,7 @@ import {AUDIO_ASSETS} from '../src/audio-assets.js';
  * This checks bootstrap and the frame loop, not real browser visual quality.
  */
 test('standalone embeds six character atlases and completes its first game frame', async ()=>{
-  const html=await fs.readFile(new URL('../dist/ash-and-mochi-level-1-v0.8.html',import.meta.url),'utf8');
+  const html=await fs.readFile(new URL('../dist/ash-and-mochi-level-1-v0.9.html',import.meta.url),'utf8');
   let script=html.match(/<script>([\s\S]+)<\/script>/)[1];
   assert.equal((script.match(/data:image\/png;base64,/g)||[]).length,6);
   assert.equal((script.match(/data:audio\/[a-z0-9]+;base64,/gi)||[]).length,Object.keys(AUDIO_ASSETS).length);
@@ -46,6 +46,20 @@ test('standalone embeds six character atlases and completes its first game frame
   element('#start-game').handlers.click();
   assert.equal(element('#title-screen').hidden,true);
   const state=fake.__testState;
+  // Verify the real Start button opens the playable home, then move through
+  // the front-door portal using the same keyboard input as the user.
+  const exitHome=()=>{
+    assert.equal(state.level.kind,'home');
+    for(let i=0;i<110;i++)frame();
+    assert.match(element('#objective').textContent,/Zombies in the backyard/);
+    for(const fn of windowEvents.keydown||[])fn({key:'s',preventDefault(){}});
+    for(let i=0;i<100&&state.opening;i++)frame();
+    for(const fn of windowEvents.keyup||[])fn({key:'s'});
+    assert.equal(state.opening,null);
+    assert.equal(state.leader.x,178);
+    assert.match(element('#objective').textContent,/safe house/);
+  };
+  exitHome();
   // Exercise actual compiled UI/button wiring for both character permutations.
   for(const index of [0,1]){
     state.zombies=[];state.cats[index].health=0;frame();
@@ -70,6 +84,6 @@ test('standalone embeds six character atlases and completes its first game frame
     frame();assert.equal(state.bodies[0].reanimated,true,'5 seconds after Continue');
     element('#main-menu').handlers.click();
     assert.equal(element('#title-screen').hidden,false);
-    if(index===0)element('#start-game').handlers.click();
+    if(index===0){element('#start-game').handlers.click();exitHome();}
   }
 });
