@@ -119,3 +119,38 @@ test('bridge road surface matches approach width, asphalt and continuous lane pa
     }
   }
 });
+
+test('solid ramp side boundaries have visible continuous guardrails, with open asphalt mouths',()=>{
+  const level=createLevel(),bridge=level.overpasses[0],fills=[];
+  const ctx={fillStyle:'',globalAlpha:1,save(){},restore(){},fillRect(x,y,w,h){fills.push({x,y,w,h,color:this.fillStyle});}};
+  drawBridgeBase(ctx,bridge);drawBridgeDeck(ctx,bridge,[]);
+  const colorAt=(x,y)=>fills.findLast(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h)?.color;
+  for(const segment of [...bridge.ramps,bridge.deck]){
+    for(let y=segment.y;y<segment.y+segment.h;y++){
+      for(const x of [segment.x+2,segment.x+segment.w-6]){
+        assert.equal(colorAt(x,y),'#c1c4af','missing rail at '+x+','+y);
+      }
+      for(const x of [segment.x+12,segment.x+segment.w-13]){
+        assert.equal(colorAt(x,y),ROAD_STYLE.asphalt,'blocked-looking asphalt at '+x+','+y);
+      }
+    }
+  }
+});
+
+test('ramp sides cast visible shadows to their open mouths, independently of deck fade',()=>{
+  const level=createLevel(),bridge=level.overpasses[0],fills=[];
+  const ctx={fillStyle:'',globalAlpha:1,save(){},restore(){},fillText(){},fillRect(x,y,w,h){fills.push({x,y,w,h,color:this.fillStyle,alpha:this.globalAlpha});}};
+  drawBridgeBase(ctx,bridge);
+  const colorAt=(x,y)=>fills.findLast(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h)?.color;
+  for(const ramp of bridge.ramps){
+    for(let y=ramp.y;y<ramp.y+ramp.h;y++){
+      assert.equal(colorAt(ramp.x-7,y),'#202a2580');
+      assert.equal(colorAt(ramp.x+ramp.w+10,y),'#202a25a0');
+    }
+  }
+  drawBridgeDeck(ctx,bridge,[{x:607,y:782}]);
+  for(const r of bridge.ramps){
+    const rail=fills.findLast(f=>f.x===r.x+2&&f.y===r.y&&f.h===r.h&&f.color==='#c1c4af');
+    assert.equal(rail.alpha,1,'ramp must stay opaque even when the deck fades');
+  }
+});

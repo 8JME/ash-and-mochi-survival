@@ -2,11 +2,11 @@
 
 An original, top-down 2D browser survival adventure in which two domestic cats must escape a modern suburban zombie outbreak together. It is being built incrementally, with a playable version at each major development milestone.
 
-## Current release: v0.9.0 — The outbreak: playable home opening
+## Current release: v0.9.1 — Visible overpass ramp boundaries
 
 ### Play
 
-Open **dist/ash-and-mochi-level-1-v0.9.html** directly in a desktop browser. All six animated character PNGs, 17 active audio clips, scripts, and styles are embedded. Nothing needs to be installed; no internet connection is required. The start screen pauses all gameplay. Select Play title music to hear the menu track; Start Level 1 transitions to the gameplay soundtrack. Main menu returns to the title screen.
+Open **dist/ash-and-mochi-level-1-v0.9.1.html** directly in a desktop browser. All six animated character PNGs, 17 active audio clips, scripts, and styles are embedded. Nothing needs to be installed; no internet connection is required. The start screen pauses all gameplay. Select Play title music to hear the menu track; Start Level 1 transitions to the gameplay soundtrack. Main menu returns to the title screen.
 
 | Control | Action |
 | --- | --- |
@@ -231,3 +231,15 @@ The project is static and uses only relative asset and module paths. Commit the 
 - User confirmed the opening plays well but noted the backyard crowd vanished when the cats left the house. Transfer every zombie actually spawned in the opening to a distinct, clear backyard location behind the exterior home; preserve its opening ID and approximate relative placement. The original eight street zombies remain. An early escape carries fewer crowd zombies; waiting for all eight yields sixteen total. Restart clears the crowd.
 - Corrected the invisible radius-expanded collision at the two ramp mouths. Elevation transitions now occur at the actual road seams; the open end of each ramp does not block ground movement just outside the entrance. Raised collision spans the visible asphalt width, while ramp sides, piers, deck rail limits and independent ground/upper interaction rules remain.
 - All 51 automated tests pass, including early/late exact crowd continuity, distinct spawn placement, both visible asphalt edges, lateral approach movement, and a complete survival route with sixteen active zombies. Physical browser verification of the two reported issues is pending.
+
+### 2026-12-23 — v0.9.1 visible overpass ramp boundaries
+
+- User screenshot showed the approach ramps still felt like invisible barriers when walking toward their sides. Those are the intended solid raised side supports, but the seamless road visual refinement had left them without visible retaining walls.
+- Extended the central deck's continuous guardrails along both ramps and added tapering side faces, leaving the asphalt, lane markings and entrance mouths completely open. Ground actors can move immediately outside either opening but cannot enter through solid ramp sides; the underpass still functions identically.
+- No changes to collision geometry or other gameplay rules in this patch. Rendering regression checks every row of the ramp and deck rails and ensures both asphalt edges remain uninterrupted. All 52 automated tests pass; user visual confirmation remains pending.
+
+#### v0.9.1 follow-up — unmistakable ramp sides
+
+- Follow-up screenshot still showed only the central deck rails. The repository was still on v0.9.0, with the prior ramp-art changes uncommitted. Added a visible v0.9.1 title-screen label to make it easy to identify the updated build.
+- Strengthened the sloped retaining faces and added a clearly visible cast shadow on **both sides** of each ramp, extending all the way to the open mouths. The ramp rails now draw in the foreground every frame and stay opaque when the central deck fades, while the road surface and lane markings remain seamless.
+- No collision behavior changed. The shadow and foreground rail regression brings the total to 53 passing tests. Check the title version and actual ramp artwork in the browser before deployment.
