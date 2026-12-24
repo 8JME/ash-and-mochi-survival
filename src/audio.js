@@ -1,5 +1,8 @@
 import { AUDIO_ASSETS } from './audio-assets.js';
 
+// Legacy fixtures/actors without target metadata retain their prior cat-only alert behavior.
+const catDangerAlert = z => z.alertedCat ?? z.alerted;
+
 /**
  * Audio observes gameplay without owning it. Browser playback can fail or be
  * muted without affecting movement, state transitions, or collision.
@@ -8,7 +11,7 @@ export function audioSnapshot(state) {
   return {
     active:state.active,status:state.status,elapsed:state.elapsed,
     openingStage:state.opening?.stage,score:state.score,health:state.cats.map(c=>c.health),
-    items:state.pickups.map(p=>p.collected),alerts:state.zombies.map(z=>z.alerted)
+    items:state.pickups.map(p=>p.collected),alerts:state.zombies.map(catDangerAlert)
   };
 }
 
@@ -20,7 +23,7 @@ export function audioEvents(previous,state) {
   if(state.cats.some((c,i)=>c.health<previous.health[i]))events.push('hurt');
   if(state.pickups.some((p,i)=>p.kind==='health'&&p.collected&&!previous.items[i]))events.push('heal');
   if(state.opening?.stage==='warning'&&previous.openingStage!=='warning')events.push('homeWarning');
-  if(state.zombies.some((z,i)=>z.alerted&&!previous.alerts[i]))events.push('alert');
+  if(state.zombies.some((z,i)=>catDangerAlert(z)&&!previous.alerts[i]))events.push('alert');
   if(state.status!==previous.status&&state.status!=='playing')events.push(state.status);
   // The actual collector may be the companion, not the currently controlled cat.
   for(const [i,item] of state.pickups.entries()){

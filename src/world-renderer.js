@@ -35,8 +35,9 @@ export function makeWorldCanvas(level) {
       for (let col = 0; col < h.w - 4; col += 12) box(h.x + col + (row % 16 ? 4 : 0), h.y + row, 8, 1, '#303d3b55');
     box(h.x + h.w / 2 - 2, h.y, 4, h.h - 20, '#394640');
     box(h.x - 3, h.y + h.h - 21, h.w + 6, 4, '#777967');
-    box(h.x + h.w / 2 - 10, h.y + h.h - 16, 20, 16, safe ? '#7db57c' : '#524b3d');
-    for (const offset of [20, h.w - 43]) {
+    const doorWidth=h.w<90?34:20;
+    box(h.x + h.w / 2 - doorWidth/2, h.y + h.h - 16, doorWidth, 16, safe ? '#7db57c' : '#524b3d');
+    for (const offset of (h.w<90?[]:[20,h.w-43])) {
       box(h.x + offset, h.y + h.h - 15, 22, 12, '#3e4f50');
       box(h.x + offset + 10, h.y + h.h - 15, 2, 12, '#b6b6a0');
       box(h.x + offset, h.y + h.h - 10, 22, 2, '#b6b6a0');
@@ -68,11 +69,62 @@ export function makeWorldCanvas(level) {
       else box(b.x + 2, b.y + i, b.w - 4, 5, '#6d493b');
     }
   }
+  // Low perimeter walls share exactly the solid collision footprint.
+  // Hard-edged courses, posts and caps match the existing muted pixel palette.
+  for(const b of level.boundaries||[]){
+    const horizontal=b.w>b.h,long=horizontal?b.w:b.h,wide=horizontal?b.h:b.w;
+    const segment=(along,cross,length,depth,color)=>{
+      if(horizontal)box(b.x+along,b.y+cross,length,depth,color);
+      else box(b.x+cross,b.y+along,depth,length,color);
+    };
+    box(b.x+3,b.y+4,b.w,b.h,'#384139');
+    if(b.kind==='brick'){
+      box(b.x,b.y,b.w,b.h,'#79574c');
+      for(let cross=3;cross<wide-2;cross+=6){
+        segment(0,cross,long,1,'#ad8c71');
+        for(let along=6+(cross%12?6:0);along<long;along+=13)
+          segment(along,cross+1,1,Math.min(5,wide-cross-1),'#a18a72');
+      }
+      segment(0,0,long,3,'#b29a82');
+      segment(0,wide-3,long,3,'#5b4940');
+      if(b.barbed){
+        // Wire tops this standalone street barrier only, not the lot walls.
+        const mid=Math.floor(wide/2);
+        for(const cross of [mid-2,mid+2]){
+          segment(0,cross,long,2,'#383e3a');
+          segment(0,cross,long,1,'#c5c4ae');
+        }
+        for(let along=4;along<long-3;along+=9){
+          segment(along,mid-5,1,10,'#383e3a');
+          segment(along-1,mid-5,3,1,'#d2cbb8');
+          segment(along,mid+4,3,1,'#d2cbb8');
+        }
+      }
+    }else if(b.kind==='fence'){
+      box(b.x,b.y,b.w,b.h,'#756d55');
+      for(let along=0;along<long;along+=6)
+        segment(along,0,1,wide,'#514f40');
+      segment(0,2,long,2,'#a19676');
+      segment(0,wide-4,long,2,'#534d3d');
+      for(let along=0;along<long;along+=24){
+        const length=Math.min(4,long-along);
+        segment(along,0,length,wide,'#a69b7c');
+      }
+    }else{
+      box(b.x,b.y,b.w,b.h,'#a59d84');
+      segment(0,0,long,3,'#c0b79a');
+      segment(0,wide-4,long,4,'#6e6554');
+      for(let along=4;along<long-2;along+=13)
+        segment(along,3,Math.min(6,long-along),wide-7,'#795b46');
+    }
+  }
   // Isolated trees and debris preserve readable pathways.
   const decorations = [[45,165],[295,146],[472,90],[694,135],[970,135],[1160,90],
     [1400,95],[1695,310],[195,550],[465,550],[720,550],[1100,550],[1598,530],
     [42,890],[390,910],[818,902],[1100,910],[1550,920],[280,399],[960,733]];
   for (const [x,y] of decorations) {
+    if((level.boundaries||[]).some(b=>x+13>b.x&&x-13<b.x+b.w&&y+7>b.y&&y-19<b.y+b.h)||
+       level.houses.some(b=>b.perimeter&&x+13>b.x&&x-13<b.x+b.w&&y+7>b.y&&y-19<b.y+b.h))continue;
     box(x-3,y,6,13,'#554b3a'); box(x-13,y-14,26,19,'#3c5140');
     box(x-9,y-19,18,12,'#465c43'); box(x-14,y-7,8,8,'#566c4c');
     box(x+7,y-12,6,6,'#586d4f');

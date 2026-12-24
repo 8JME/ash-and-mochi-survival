@@ -2,16 +2,17 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
+import {CONFIG,HUMAN_ZOMBIE_ASSETS,SURVIVOR_ASSETS} from '../src/config.js';
 import {AUDIO_ASSETS} from '../src/audio-assets.js';
 
 /**
  * Exercise the generated bundle in a lightweight fake browser environment.
  * This checks bootstrap and the frame loop, not real browser visual quality.
  */
-test('standalone embeds six character atlases and completes its first game frame', async ()=>{
+test('standalone embeds six cat and 24 human atlases and completes its first game frame', async ()=>{
   const html=await fs.readFile(new URL('../dist/ash-and-mochi-level-1-v0.9.1.html',import.meta.url),'utf8');
   let script=html.match(/<script>([\s\S]+)<\/script>/)[1];
-  assert.equal((script.match(/data:image\/png;base64,/g)||[]).length,6);
+  assert.equal((script.match(/data:image\/png;base64,/g)||[]).length,30);
   assert.equal((script.match(/data:audio\/[a-z0-9]+;base64,/gi)||[]).length,Object.keys(AUDIO_ASSETS).length);
   // Expose the state only in this test VM, never in the shipped game.
   script=script.replace('const state = new GameState();','const state = new GameState(); globalThis.__testState=state;');
@@ -29,12 +30,16 @@ test('standalone embeds six character atlases and completes its first game frame
   const fake={
     document:{querySelector:element,querySelectorAll:()=>[],createElement:()=>element(Symbol())},
     window:{addEventListener(type,fn){(windowEvents[type]??=[]).push(fn);}},
-    Image:class {width=1246;height=1263;set src(v){assert.ok(v.startsWith('data:image/png;base64,'));this.onload();}},
+    Image:class {width=1246;height=1263;set src(v){assert.ok(v.startsWith('data:image/png;base64,'));const png=Buffer.from(v.split(',')[1],'base64');this.width=png.readUInt32BE(16);this.height=png.readUInt32BE(20);this.onload();}},
     requestAnimationFrame:fn=>frames.push(fn),
     console:{error(...args){throw new Error(args.join(' '));}}
   };
   vm.runInNewContext(script,fake);
   await new Promise(resolve=>setImmediate(resolve));
+  for (const [manifest,embedded] of [[CONFIG.assets,fake.EMBEDDED_ASSETS],[HUMAN_ZOMBIE_ASSETS,fake.EMBEDDED_HUMAN_ZOMBIE_ASSETS],[Object.fromEntries(Object.entries(SURVIVOR_ASSETS).map(([key,spec])=>[key,spec.src])),fake.EMBEDDED_SURVIVOR_ASSETS]]) {
+    assert.deepEqual(Object.keys(embedded),Object.keys(manifest));
+    for(const [key,path] of Object.entries(manifest)) assert.equal(embedded[key],'data:image/png;base64,'+(await fs.readFile(new URL('../'+path,import.meta.url))).toString('base64'));
+  }
   assert.equal(element('#load-status').hidden,true);
   assert.ok(frames.length>0);
   let time=16; const frame=()=>frames.shift()(time+=50);frame();
@@ -49,13 +54,13 @@ test('standalone embeds six character atlases and completes its first game frame
   // Verify the real Start button opens the playable home, then move through
   // the front-door portal using the same keyboard input as the user.
   const exitHome=()=>{
-    assert.equal(state.level.kind,'home');
+    assert.equal(state.level.kind,'home');assert.equal(state.humans.length,0);
     for(let i=0;i<110;i++)frame();
     assert.match(element('#objective').textContent,/Zombies in the backyard/);
     for(const fn of windowEvents.keydown||[])fn({key:'s',preventDefault(){}});
     for(let i=0;i<100&&state.opening;i++)frame();
     for(const fn of windowEvents.keyup||[])fn({key:'s'});
-    assert.equal(state.opening,null);
+    assert.equal(state.opening,null);assert.equal(state.humans.length,4);
     assert.equal(state.leader.x,178);
     assert.match(element('#objective').textContent,/safe house/);
   };

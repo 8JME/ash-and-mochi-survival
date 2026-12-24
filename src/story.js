@@ -1,3 +1,4 @@
+import { humanZombieVariant } from './config.js';
 import { createHomeLevel } from './interiors.js';
 import { distance, inRect, clearSight } from './collision.js';
 
@@ -25,7 +26,7 @@ export class HomeOpening {
     else if(this.elapsed>=1.2)this.stage='warning';
     while(this.spawned<ARRIVALS.length&&this.elapsed>=ARRIVALS[this.spawned].at){
       const a=ARRIVALS[this.spawned++];
-      state.zombies.push({openingId:this.spawned,x:a.x,y:a.y,goalX:a.goalX,dir:0,phase:0,alerted:false});
+      state.zombies.push({openingId:this.spawned,visualVariant:humanZombieVariant(this.spawned-1),x:a.x,y:a.y,goalX:a.goalX,dir:0,phase:0,alerted:false});
     }
     // The visible backyard crowd builds pressure but cannot enter the home.
     for(const z of state.zombies){

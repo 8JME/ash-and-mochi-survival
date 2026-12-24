@@ -1,7 +1,7 @@
 import { CONFIG } from './config.js';
 import { GameState } from './game-state.js';
 import { Input } from './input.js';
-import { loadSprites } from './sprites.js';
+import { loadSprites, loadHumanZombieSprites, loadSurvivorSprites } from './sprites.js';
 import { Renderer } from './renderer.js';
 import { GameUI } from './ui.js';
 import { GameAudio } from './audio.js';
@@ -70,7 +70,12 @@ async function startGame() {
   document.querySelectorAll('[data-restart]').forEach(b => b.addEventListener('click', reset));
   try {
     // The standalone build supplies embedded PNG data; the source uses relative URLs.
-    const atlases = await loadSprites(globalThis.EMBEDDED_ASSETS || CONFIG.assets);
+    const [cats, humans, survivors] = await Promise.all([
+      loadSprites(globalThis.EMBEDDED_ASSETS || CONFIG.assets),
+      loadHumanZombieSprites(globalThis.EMBEDDED_HUMAN_ZOMBIE_ASSETS),
+      loadSurvivorSprites(globalThis.EMBEDDED_SURVIVOR_ASSETS)
+    ]);
+    const atlases = {...cats, ...humans, ...survivors};
     const renderer = new Renderer(canvas, state.level, atlases);
     const resize=()=>resizeViewport(canvas,state.level);
     resize();

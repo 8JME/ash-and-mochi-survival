@@ -95,7 +95,8 @@ test('health respawns after exactly 30 active seconds at a valid new random loca
 });
 
 test('health timer pauses on loss prompt; cannot take ground health from upper deck',()=>{
-  const g=new GameState();g.zombies=[];
+  // Isolate the original cat-only timer/height contract from encounter routing.
+  const g=new GameState(seeded(),{humansEnabled:false});g.zombies=[];
   const item=g.pickups.find(p=>p.kind==='health');
   Object.assign(item,{x:607,y:805});
   Object.assign(g.leader,{x:607,y:805,bridgeId:g.level.overpasses[0].id,health:50});

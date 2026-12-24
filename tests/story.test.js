@@ -62,12 +62,16 @@ test('early and late escape carry exactly the visible backyard crowd into the ex
     // Exit with the cats together after the chosen amount of waiting.
     Object.assign(g.cats[0],{x:380,y:455});Object.assign(g.cats[1],{x:360,y:445});
     const ids=g.zombies.map(z=>z.openingId);
+    const variants=g.zombies.map(z=>z.visualVariant);
     g.update(idle,0);
     assert.equal(g.opening,null);
     const crowd=g.zombies.filter(z=>z.origin==='home-backyard');
     const home=g.level.houses.find(h=>h.name==='Home');
     assert.equal(crowd.length,opening.spawned);
     assert.deepEqual(crowd.map(z=>z.openingId),ids);
+    assert.deepEqual(crowd.map(z=>z.visualVariant),variants);
+    assert.equal(new Set(variants).size,ids.length);
+    assert.equal(new Set(g.zombies.slice(0,8).map(z=>z.visualVariant)).size,8);
     assert.equal(g.zombies.length,8+ids.length);
     assert.ok(crowd.every(z=>z.y<home.y&&z.x>=home.x&&z.x<=home.x+home.w&&!blocked(g.level,z.x,z.y,9)));
     assert.equal(new Set(crowd.map(z=>z.x+','+z.y)).size,crowd.length);

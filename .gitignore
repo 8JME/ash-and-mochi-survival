@@ -3,5 +3,17 @@ node_modules/
 dist/
 *.zip
 
+# Image generation previews; promote approved production artwork explicitly.
+/generated_images/
+
 # Private local LLM comparison brief (not published)
 /docs/LOCAL_LLM_HANDOFF.md
+
+# Private narrative, planning and project setup records (never publish)
+/docs/STORY_BIBLE.md
+/docs/ROADMAP.md
+/docs/PROJECT_SETUP_CHECKLIST.md
+
+# Local art direction, concept review and design decisions (not shipped).
+/docs/ART_DIRECTION.md
+/docs/art-concepts/

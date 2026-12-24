@@ -35,7 +35,8 @@ export function updatePickups(state,random=Math.random) {
   const {level,pickups,elapsed}=state;
   for(const item of pickups){
     if(item.kind==='health'&&item.collected&&elapsed+1e-8>=item.respawnAt){
-      const point=findHealthSpawn(level,item,pickups,[...state.cats,...state.zombies],random);
+      const physicalHumans=(state.humans||[]).filter(h=>h.state==='living'||h.state==='injured'||h.state==='turning');
+      const point=findHealthSpawn(level,item,pickups,[...state.cats,...state.zombies,...physicalHumans],random);
       if(point)Object.assign(item,point,{collected:false,collectedBy:null,respawnAt:null,bridgeId:null});
       // If no valid position exists, retry on a subsequent gameplay frame.
     }

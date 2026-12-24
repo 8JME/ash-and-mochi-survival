@@ -6,7 +6,9 @@ An original, top-down 2D browser survival adventure in which two domestic cats m
 
 ### Play
 
-Open **dist/ash-and-mochi-level-1-v0.9.1.html** directly in a desktop browser. All six animated character PNGs, 17 active audio clips, scripts, and styles are embedded. Nothing needs to be installed; no internet connection is required. The start screen pauses all gameplay. Select Play title music to hear the menu track; Start Level 1 transitions to the gameplay soundtrack. Main menu returns to the title screen.
+Local development checkpoint: eight generic human zombie walking variants and four autonomous living human survivors are integrated into the working v0.9.1 build; not yet a new published release. Live zombie attacks on living humans and their five-second transformations are enabled in the local working build. The Level 1 human encounter and terrain-specific neighborhood checkpoint passed owner visual playtesting on 2026-12-24.
+
+Open **dist/ash-and-mochi-level-1-v0.9.1.html** directly in a desktop browser. The local working build embeds 30 character PNGs (six cat, eight generic human zombie and sixteen survivor atlases), 17 active audio clips, scripts and styles. Nothing needs to be installed; no internet connection is required. The start screen pauses all gameplay. Select Play title music to hear the menu track; Start Level 1 transitions to the gameplay soundtrack. Main menu returns to the title screen.
 
 | Control | Action |
 | --- | --- |
@@ -20,7 +22,7 @@ Open **dist/ash-and-mochi-level-1-v0.9.1.html** directly in a desktop browser. A
 | Continue as remaining cat | Resume a run following the loss of a companion |
 | Sound on/off, volume sliders | Toggle audio and adjust master, music, effects, and voice levels |
 
-Level 1 begins inside a fictional house. Explore, listen for a distant siren and knocking, watch the backyard crowd gather, then bring both cats to the marked front door. The neighborhood begins once they escape together. The other cat follows automatically, including around corners through recent leader positions. Try to keep both cats alive and reach the marked safe-zone entrance. A cat that reaches safety is permanently locked and immune for this level; the remaining active cat becomes the only controllable character. If one cat dies, the player may continue with the survivor. Gameplay and the corpse reanimation timer freeze while the loss dialog is open; the five-second countdown begins when Continue is selected. If neither survives, the run ends only after their joint farewell. Zombies patrol, pursue visible cats and cause contact damage. Gold fish-shaped treats and green collectibles add 100 survival points; first aid restores up to 35 HP and can only be collected by an active cat below 100 HP. After collection it respawns at a new randomized, unobstructed ground location after 30 seconds of gameplay; a pink minimap marker shows its location. Each cat has a separate treat meow and other power-up meow, attributed to the actual collector. A southern overpass carries a raised north–south road across the east–west surface street. Enter the north or south ramp along the north–south road to walk on the deck. The east–west street still passes underneath; the deck fades while a ground-level cat is underneath. Elevated and ground actors cannot strike or collect across layers. Audio begins after the first input gesture, with adjustable volume. This release includes no weapons or alien drops yet.
+Level 1 begins inside a fictional house. Explore, listen for a distant siren and knocking, watch the backyard crowd gather, then bring both cats to the marked front door. The neighborhood begins once they escape together. The other cat follows automatically, including around corners through recent leader positions. Try to keep both cats alive and reach the marked safe-zone entrance. A cat that reaches safety is permanently locked and immune for this level; the remaining active cat becomes the only controllable character. If one cat dies, the player may continue with the survivor. Gameplay and the corpse reanimation timer freeze while the loss dialog is open; the five-second countdown begins when Continue is selected. If neither survives, the run ends only after their joint farewell. Zombies patrol, pursue the nearest eligible visible same-elevation cat or human, and cause contact damage; cats take precedence only at exact distance ties. Human survivors flee, escape or transform into hostile zombies after incapacitation. Only cat-directed targeting triggers the existing audible danger cue. Gold fish-shaped treats and green collectibles add 100 survival points; first aid restores up to 35 HP and can only be collected by an active cat below 100 HP. After collection it respawns at a new randomized, unobstructed ground location after 30 seconds of gameplay; a pink minimap marker shows its location. Each cat has a separate treat meow and other power-up meow, attributed to the actual collector. A southern overpass carries a raised north–south road across the east–west surface street. Enter the north or south ramp along the north–south road to walk on the deck. The east–west street still passes underneath; the deck fades while a ground-level cat is underneath. Elevated and ground actors cannot strike or collect across layers. Audio begins after the first input gesture, with adjustable volume. This release includes no weapons or alien drops yet.
 
 ## Development
 
@@ -34,6 +36,14 @@ npm run serve
 
 Open http://127.0.0.1:8080 for the native modular source version. Stop the server with Ctrl+C. Use the standalone build for sharing or offline play. Edit source files, not the generated dist file. Rebuild after changes.
 
+## Project documentation
+
+- [AGENTS.md](AGENTS.md) — repository working agreements and instructions for future coding sessions.
+- [Game design](docs/GAME_DESIGN.md) — current gameplay, visual and audio contract.
+- [Architecture](docs/ARCHITECTURE.md) — module boundaries, state, build and testing.
+
+Private narrative, detailed planning and the independent LLM handoff are maintained locally, not published. The public README describes the released baseline and retains its development history.
+
 ## Project organization
 
 | Path | Responsibility |
@@ -45,6 +55,7 @@ Open http://127.0.0.1:8080 for the native modular source version. Stop the serve
 | src/elevation.js | Bridge ramps, entry/exit rules and cross-layer companion routing |
 | src/pickups.js | Pickup eligibility, 30-second health cooldown and safe randomized respawn |
 | src/actors.js | Cat movement, companion behavior, zombie AI |
+| src/humans.js | Independent human movement, threat memory, escape and transformation lifecycle |
 | src/game-state.js | Rules, scoring, health, character lockout, scene transitions, win/loss and campaign result |
 | src/interiors.js | Reusable interior collision geometry and furnishings |
 | src/story.js | Home opening events, crowd progression and exit condition |
@@ -63,6 +74,7 @@ Open http://127.0.0.1:8080 for the native modular source version. Stop the serve
 | src/ui.js | DOM feedback, HUD and end screen |
 | src/main.js | Bootstrap and game loop |
 | assets/cats/ | Original approved art, four living and two undead animation atlases |
+| assets/humans/ | Eight generic zombie and sixteen living/transition/converted survivor atlases |
 | tests/ | Deterministic gameplay, roads, audio and standalone regression tests |
 | scripts/build.mjs | Dependency-free standalone build |
 | scripts/serve.mjs | Local development server |
@@ -75,17 +87,18 @@ Open http://127.0.0.1:8080 for the native modular source version. Stop the serve
 - Mochi is a slightly smaller lynx-point Siamese with warm gray-beige fur, white paws/chest, ringed tail and blue eyes.
 - Camera: elevated top-down; hard-edged muted 16-bit-inspired pixel art.
 - Atlas grid: 4 columns × 4 rows. Rows are south, west, east, north in that order. Walking atlas columns 0–3 are loop frames. Idle/sprint atlas column 0 is idle and columns 1–3 are sprint frames.
+- Survivor transition sheets use two columns (injured, turning) × four directional rows.
 - Transparent PNG source art is retained without destructive changes. The renderer normalizes cells to 64×64 pixels for display.
-- Human-like zombies and environment scenery are temporary code-drawn assets; replace them with consistent original sprite and tile art in a later stage.
+- Generic human zombies use eight original 256×256 walking atlases with 64×64 cells. The original code-drawn silhouette remains a per-variant fallback. Environment scenery remains code-drawn.
 
 ## Validation and known limitations
 
 - Node tests cover geometry, movement, stamina, switching, the companion, line-of-sight, zombie damage cooldown, pickups, atlas frame selection, victory/defeat, reset and a representative successful route with enemies active.
 - The user confirmed v0.1 was operational and passable, and v0.2.0 was playable. User reported improved v0.3 visuals. Actual v0.6 mobile/desktop visual, story sequence, and audible browser playtesting remain required, including the MP3 transition and loop behavior. The audio graph has been tested against a mock Web Audio API, not speakers. The current cat voices are synthesized approximations, not real recordings.
-- Overpass elevation is currently ground-only gameplay: the deck is overhead scenery, while its ramps and piers are solid. Full two-height navigation can be developed later.
+- Historical limitation (v0.3): the overpass was ground-only. Superseded in v0.8 by two-height navigation; v0.9.1 makes the raised ramp boundaries visible. Actual browser verification of the latest visual refinement remains pending.
 - Generated sprites remain draft atlases; there may be minor edge artifacts, nonuniform pose centering or animation jitter.
 - Companion steering is local and breadcrumb-based, not a full pathfinding system. Tight obstacle arrangements and unusual movement patterns may need further work.
-- The map art and enemy silhouettes are placeholders. Layout, balance and routes are preliminary.
+- The map art remains placeholder scenery; the legacy enemy silhouette is retained as an asset-load fallback. Layout, balance and routes are preliminary.
 - The build script intentionally supports this project's simple named-import/export module convention, not arbitrary JavaScript module syntax.
 
 ## Roadmap
@@ -103,9 +116,9 @@ Open http://127.0.0.1:8080 for the native modular source version. Stop the serve
 - [x] Named death prompts, survivor continuation, nonphysical spirits, hostile reanimation, safe-house lockout and farewell
 - [ ] Environment and zombie artwork polish
 - [ ] Improve navigation, animation consistency, difficulty and playtesting
-- [ ] Alien supply pod, spacecraft and power-up milestones
-- [ ] Harness-mounted fictional blaster, support drone, inventory and equipment
-- [ ] Level 1 completion polish; final independent LLM implementation prompt and comparison rubric
+- [x] Interactive opening, crowd continuity, traversable elevated road and renewable health
+- [ ] Level 1 completion polish and additional encounter variety
+- [ ] Later gameplay milestones and independent implementation comparison (details maintained privately)
 
 ## Development log (append-only)
 
@@ -116,7 +129,7 @@ Open http://127.0.0.1:8080 for the native modular source version. Stop the serve
 - Two four-direction four-frame walk atlases and two four-direction idle/three-frame sprint atlases created.
 - Standalone Canvas movement sandbox provided with keyboard controls, sprinting, character switching, companion following and collision.
 - User confirmed the prototype was operational and passable. Preserve the original sandbox as a baseline.
-- Established creative direction: mysterious original alien hunter civilization supplies advanced gear via score-based drops. No existing franchise-specific ships or characters are to be copied.
+- Established a long-term original creative direction (specific future plot/equipment details moved to the private story bible). No existing franchise-specific ships or characters are to be copied.
 
 ### 2026-12-21 — v0.2.0 modular source and first Level 1
 
@@ -126,7 +139,7 @@ Open http://127.0.0.1:8080 for the native modular source version. Stop the serve
 - Added zombie patrol, sight-based pursuit, contact damage, stamina, health/point pickups, companion breadcrumb following and two-cat victory/failure.
 - Added game tests and a deterministic success-route regression. Corrected a line-of-sight sampling defect exposed by tests.
 - Started the cumulative independent local-LLM handoff brief. It describes behavior and assets, not our implementation code.
-- Next milestone: visual playtesting, original enemy/environment art, then equipment and alien supply drops.
+- Next milestone: visual playtesting and original enemy/environment art; later gameplay milestones are recorded privately.
 - Added a standalone bootstrap/frame-loop smoke test using a fake DOM and canvas. The test command rebuilds before running smoke and game-logic tests; this is not a substitute for live browser visual testing.
 
 ### 2026-12-21 — v0.3.0 connected roads, overpass and audio
@@ -223,7 +236,7 @@ The project is static and uses only relative asset and module paths. Commit the 
 - The active cat must reach the front-door zone with the companion nearby and visible. The transition carries the existing cat objects, health, stamina, score and selected cat to the original outdoor spawn positions, resets only the local enemy/pickup population and breadcrumb trail. Restart begins at home; Main menu restores the title scene. No changes to neighborhood survival, bridge, health or farewell rules.
 - Added a replaceable home-warning.wav (original procedural cue; no external downloads), generated by the existing audio script without overwriting supplied tracks. The standalone and modular build include the same assets.
 - Added a separate interior geometry module, renderer and opening story module; the renderer caches scene backdrops and recalculates the camera viewport when switching levels.
-- Future roadmap: human survivors and transformations, a playable safe-house interlude, improvised equipment and a larger horde in Level 2, followed by an original extraterrestrial warrior civilization's technology drop. If one cat was lost, a later story reward may reveal its recovered, healed physical body. Companion or memory hints are an optional future enhancement. No alien recovery or hints mechanic implemented yet.
+- Recorded future story and gameplay direction (details moved to the private story bible and roadmap); none of those future gameplay phases are implemented in this release.
 - All 48 automated tests pass, including both lead-cat transitions, health/stamina preservation, door gating, sound event, reset and compiled browser-UI regression. Live desktop and mobile visual/audio playtesting remains pending.
 
 #### v0.9.0 continuity and overpass collision refinement
@@ -243,3 +256,82 @@ The project is static and uses only relative asset and module paths. Commit the 
 - Follow-up screenshot still showed only the central deck rails. The repository was still on v0.9.0, with the prior ramp-art changes uncommitted. Added a visible v0.9.1 title-screen label to make it easy to identify the updated build.
 - Strengthened the sloped retaining faces and added a clearly visible cast shadow on **both sides** of each ramp, extending all the way to the open mouths. The ramp rails now draw in the foreground every frame and stay opaque when the central deck fades, while the road surface and lane markings remain seamless.
 - No collision behavior changed. The shadow and foreground rail regression brings the total to 53 passing tests. Check the title version and actual ramp artwork in the browser before deployment.
+
+
+### 2026-12-23 — Project organization and continuity documentation (no gameplay/version change)
+
+- Established repository-level AGENTS.md instructions, current game design and architecture docs, local-only narrative and roadmap records, and a checked project setup plan.
+- Kept the existing independent LLM comparison brief local; maintain historical requirements and consolidate superseded behavior into the final prompt only when the benchmark is ready.
+- Relocated detailed unreleased narrative and feature-planning notes from earlier public README sections into local private records, preserving their substance and the historical entry headings. Prior Git history is unchanged. Corrected an outdated overpass limitation.
+- Use the same game source folder for future level-specific chats; the tested v0.9.1 game remains unchanged. Actual latest-build desktop/mobile visual confirmation and deployment verification are separate from automated regression tests.
+
+
+### 2026-12-24 — v0.9.1 local human zombie artwork migration
+
+- Replaced the generic human zombie silhouettes with eight original four-direction walking atlases (128 frames), retaining the original silhouettes as a per-variant load fallback. Stable appearances survive restart and the home-to-neighborhood crowd transfer.
+- All existing movement, combat, spawn counts, collision, bridge layering, alerts, cats and audio remain unchanged. No living human characters have been added.
+- Added the eight PNGs to the modular/standalone asset pipeline without new dependencies. Missing or invalid human art falls back at runtime; required cat art still must load. The standalone build requires all eight files.
+- Baseline: 53 automated tests passed; working build: 58 passed, including asset loading, frame selection, crowd identity continuity, renderer commands/bridge order, simulation parity and standalone embedding. Real browser/device visuals and performance remain unverified because the local server could not bind in the restricted session. No version bump or deployment.
+
+
+#### v0.9.1 local follow-up — human zombie patrol stability
+
+- Visual playtest reported rapid left/right movement when human zombies were not pursuing cats. Reproduced 246 raw direction changes, including 128 left/right reversals, during a ten-second unobstructed 60 fps patrol. The existing fixed-step steering overshot the nearby moving waypoint; the new directional artwork made it visible.
+- Reused arrival-aware steering, brief obstacle-detour commitment, stable sprite facing and displacement-based walking phase for unalerted human zombies. Preserved the existing human chase steering, movement speeds, target eligibility, contact damage and cooldowns; no art, audio or cat behavior changes.
+- The same reproducible patrol now turns four times with zero left/right reversals at 30, 60 and 120 fps. Added tests for all 16 outdoor zombies after full crowd carryover, obstacle avoidance and legacy chase/strike parity. All 62 automated tests passed, including the rebuilt standalone. Real-browser visual retest remains pending.
+
+
+### 2026-12-24 — v0.9.1 local human survivor checkpoint
+
+- Four autonomous humans appear outdoors only, in two groups, with two ground-layer exits. Their 36 HP, 36 px/s cautious movement, 76 px/s fleeing, 150 px sight and 1.5-second threat memory are initial tuning. They use bounded, arrival-aware steering and existing collision/elevation rules; they cannot block or be controlled by the cats, collect items, change score or affect the cat outcome.
+- Promoted sixteen approved survivor PNGs (224 cells), including four-direction walk, idle/sprint, injured/turning poses and converted walk. Optional art fails independently; appropriate same-identity living art or a visible neutral marker is used when necessary. Converted enemies retain the existing silhouette fallback.
+- Implemented independent damage and transformation lifecycle: injured for two active seconds, turning for three, then a single converted zombie with retained identity/position/elevation. No advancement during grief, title, farewell or terminal outcomes; a newly converted zombie cannot attack on its creation tick. Live zombie targeting of humans is deliberately not wired yet; no scripted deaths. Health respawn clearance and cat-specific alert audio are unchanged pending encounter integration.
+- Baseline 62/62, all 74 current automated tests pass. The four routes escape without threats in deterministic simulation; when stationary threats impede movement, survivors can remain in danger until threats clear. Exact conversion timing, rendering, fallback, standalone embedding and cat-only state parity tested. Native desktop/mobile visuals, comparative frame times, and live encounter balance remain unverified. No version increment or deployment.
+
+
+### 2026-12-24 — v0.9.1 local human encounter integration
+
+- All original, converted and undead-cat zombies select the nearest visible same-elevation eligible living target. Exact distance ties favor cats, then existing actor order. Escaped, injured/turning/turned humans, safe/dead cats, ghosts and other zombies are excluded. Current target cooldown, sight, strike, damage and cat resume grace rules remain unchanged.
+- Real human hits reduce the approved 36 HP and display a brief nonfatal hit flash; lethal hits immediately enter the two-second injured then three-second turning lifecycle. New conversions append after the attack loop; no second hit after incapacitation, no same-tick attack by newborn conversions. Humans retain original escape and non-blocking collision rules; physical living/transforming humans are included in health respawn clearance but cannot collect.
+- Visual alerts apply to any valid target; the existing audible alert is cat-directed only. No audio or sprite files changed. Refined human-only steering so distant visible threats still trigger full-speed flight but sharp local detours are reserved for threats within 50 px. This prevents distant threats from driving indefinite loops away from exit routes. Existing approved speeds, health, detection and memory, placement, geometry and zombie rules unchanged.
+- All 84 tests passed (74 previous baseline, two cat-only fixtures clarified for the new targeting rule, ten added encounter regressions). Verified twelve full-crowd/early-crowd routes with both lead cats across ordinary, underpass and raised overpass paths; all won. A 60 fps representative raised-bridge run converted a human via actual zombie hits while three escaped, whereas the ordinary-route run ended with that survivor alive at 12 HP. Other timings/routes give varying outcomes, not guaranteed deaths. Actual desktop/mobile visual, audible and comparative performance QA and tuning remain outstanding. No version bump or deployment.
+
+
+### 2026-12-24 — v0.9.1 survivor movement playtest correction
+
+- Reduced human flee speed from 76 to 60 px/s; unchanged walk speed, health, detection, threat memory, enemy rules and transformation timing.
+- Superseded the previous non-blocking human/cat rule: living humans and active cats now have mutual same-elevation physical contact. No pushing, contact damage or cross-layer blockage. Both cats and survivors can navigate around one another; pre-existing overlaps can separate. Inactive actors, other actor pairs and sight rules are unchanged.
+- All 91 automated tests pass. Regression checks cover both cats, opposite approaches, tight passable corridors, occupied route waypoints, ramp transitions, inactive actors and real conversions; 36 deterministic route replays at 20/30/60 fps all completed with both cats safe. Of 144 human outcomes, 108 escaped, 32 converted, and 4 were still turning at victory. These are simulation observations, not guaranteed outcomes. Visual playtest, device performance and actual browser/mobile verification remain pending. Standalone rebuilt with unchanged version; no deployment.
+
+
+### 2026-12-24 — v0.9.1 natural neighborhood boundaries
+
+- Added seven asymmetrically placed solid perimeter elements (brick walls, fences and a blocked road) and two small outbuildings in the existing pixel-art style. They use shared world collision geometry and appear on the minimap; no changes to the original houses, bridge, safe house, character art, audio or speeds.
+- Relocated the two human escape openings from the direct road ends to offset routes around the neighborhood. The western route passes around the home, and the eastern route passes between buildings before reaching the lower road. Both remain genuinely traversable: all four humans escape without threats within 25 seconds in simulation.
+- 94/94 automated tests pass; all 36 ordinary/underpass/raised replays at 20/30/60 fps with both lead cats and early/late crowds still reach safety. Among 144 human outcomes, 18 escaped, 21 remained living, 88 turned, and 17 were incapacitated but not yet converted at victory. This is measured encounter behavior, not a scripted outcome or a promise of a visible conversion. Actual visual/browser/touch/performance QA is pending. Standalone rebuilt, no version bump or deployment.
+
+
+### 2026-12-24 — v0.9.1 screenshot-directed west road closure (reverted after visual retest)
+
+- Added a brick-and-barbed-wire barrier across the western end of the upper street, aligned with the existing perimeter. Wire is visual only; the brick footprint supplies solid collision. The western human exit now sits in a passable pedestrian gap just north of the blocked road. No changes to other barriers, speeds, damage, cat objective or bridge.
+- 95 automated tests pass, including full road-width collision, visible wire and barb rendering commands, and the offset exit. All 36 representative route simulations still reach safety with both cats. Of 144 human outcomes, 8 escaped, 28 remained living, 88 converted, and 20 were injured/turning at victory; all four escape without threats within 25 seconds. Visual/browser/touch/performance QA remains pending, standalone rebuilt with unchanged version.
+
+
+### 2026-12-24 — v0.9.1 visual retest rollback
+
+- Owner rejected the continuous western wall appearance. Reverted only the last screenshot-directed barrier, wire rendering, relocated western exit/waypoints and shortened fence; restored the seven-element perimeter and prior human routes. All earlier gameplay and artwork retained.
+- New design requirement: permanent buildings/property walls/fences stay on grass lots; separate temporary road-specific barriers remain entirely within streets with visible separation from property walls. Existing perimeter elements may need a later focused review; no automatic redesign or replacement roadblock in this rollback.
+- Rebuilt standalone; 94/94 automated tests pass, prior visual retest remains pending. No release/version change or deployment.
+
+
+### 2026-12-24 — v0.9.1 terrain-specific neighborhood boundaries
+
+- Reviewed all outdoor buildings, property boundaries, vehicles and barricades. Original buildings, vehicles and barricades already met the terrain rule. Corrected three perimeter elements that crossed roads and grass: split west property wall into grass-only sections, shortened lower-west roadblock to asphalt, and replaced the east crossing wall with a separate asphalt-only roadblock. Added a detached brick-and-wire barrier at the marked upper-west street, offset from both grass walls.
+- Two human exits remain passable; the west opening is now on grass north of the closed street. No permanent property obstacle crosses a road, and every street obstruction sits within asphalt. No other buildings, bridge, safe house, character stats, artwork or audio changed.
+- 95/95 tests pass, including strict terrain classification and separation, roadblock collision, draw commands, exit clearance and 36/36 completion replays with both cats safe. Of 144 human outcomes, six escaped, 31 remained living, 86 turned, 21 were injured/turning by victory. All four escape without threats within 25 seconds. Headless Chrome screenshot attempt did not produce a screenshot. The owner subsequently reported a passing neighborhood visual retest on 2026-12-24. Separate mobile/touch, audio and comparative performance confirmation remain outstanding. Standalone rebuilt; no version bump or deployment.
+
+
+### 2026-12-24 — Stage B.5 visual acceptance
+
+- Owner approved the final neighborhood layout and human encounter checkpoint. The local v0.9.1 implementation includes original human sprites, stable patrol orientation, survivor AI and transformation, collision and terrain-separated neighborhood obstacles. No additional gameplay changes or release/version increment for this checkpoint.
+- This is local visual acceptance, not evidence of a deployed release or comprehensive mobile, audio or performance QA. All existing automated tests and 36 full-route replays pass.

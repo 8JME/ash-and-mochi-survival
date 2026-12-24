@@ -2,17 +2,19 @@ import { createLevel } from './level.js';
 import { HomeOpening, carryBackyardCrowd } from './story.js';
 import { updatePickups } from './pickups.js';
 import { createCats, createZombies, updatePlayer, updateCompanion, updateZombie } from './actors.js';
+import { createHumans, updateHuman, damageHuman, humanIsTransforming, advanceHumanTransformations } from './humans.js';
 import { distance, inRect } from './collision.js';
 import { createDeathEntities, advanceBodies, followGhost, farewellText, FAREWELL_DURATION } from './life-cycle.js';
 
 /** The simulation owns all survival and story state; the renderer never changes it. */
 export class GameState {
-  constructor(random=Math.random){this.random=random;this.reset();}
+  constructor(random=Math.random,{humansEnabled=true}={}){this.random=random;this.humansEnabled=humansEnabled;this.reset();}
   reset(){
     this.opening=null;
     this.level=createLevel();
     this.cats=createCats(this.level);
     this.zombies=createZombies(this.level);
+    this.humans=this.humansEnabled?createHumans(this.level):[];
     this.pickups=this.level.pickups.map(p=>({...p,collected:false}));
     this.bodies=[];this.ghosts=[];this.active=0;this.score=0;this.status='playing';
     this.elapsed=0;this.trail=[];this.deathNotice=null;this.farewell=null;
@@ -21,7 +23,7 @@ export class GameState {
   startOpening(){
     this.reset();this.opening=new HomeOpening();this.level=this.opening.level;
     this.cats.forEach((cat,i)=>Object.assign(cat,this.level.spawn[i]));
-    this.zombies=[];this.pickups=[];
+    this.zombies=[];this.humans=[];this.pickups=[];
   }
   /** Enter the original Level 1 at its original front-door spawn positions. */
   enterNeighborhood(){
@@ -31,17 +33,19 @@ export class GameState {
     this.level.zombies.push(...carryBackyardCrowd(opening,crowd,this.level));
     this.cats.forEach((cat,i)=>Object.assign(cat,this.level.spawn[i],{bridgeId:null,mode:'idle',dir:2}));
     this.zombies=createZombies(this.level);
+    this.humans=this.humansEnabled?createHumans(this.level):[];
     this.pickups=this.level.pickups.map(p=>({...p,collected:false}));
     this.trail=[];
   }
   /** Shared player and companion movement across interior and exterior scenes. */
   moveParty(input,dt){
     const leader=this.leader;
-    updatePlayer(this.level,leader,input,dt);
+    const contacts=this.humans.filter(h=>h.state==='living'&&h.health>0);
+    updatePlayer(this.level,leader,input,dt,contacts);
     if(!this.trail.length||distance(leader,this.trail.at(-1))>=16){
       this.trail.push({x:leader.x,y:leader.y,bridgeId:leader.bridgeId});if(this.trail.length>40)this.trail.shift();
     }
-    for(const cat of this.controllable)if(cat!==leader)updateCompanion(this.level,cat,leader,this.trail,dt);
+    for(const cat of this.controllable)if(cat!==leader)updateCompanion(this.level,cat,leader,this.trail,dt,contacts);
   }
   get controllable(){return this.cats.filter(c=>c.life==='active'&&c.health>0);}
   get safeCats(){return this.cats.filter(c=>c.life==='safe');}
@@ -138,7 +142,13 @@ export class GameState {
     this.moveParty(input,dt);
     this.markArrivals();this.resolveOutcome();
     if(this.status!=='playing')return;
-    for(const zombie of this.zombies)updateZombie(this.level,zombie,this.controllable,dt);
+    // Capture prior transformations before living actors move or receive damage.
+    const transforming=this.humans.filter(humanIsTransforming);
+    const activeCats=this.controllable;
+    for(const human of this.humans)updateHuman(this.level,human,this.zombies,dt,activeCats);
+    const encounter={humans:this.humans,damageHuman};
+    for(const zombie of this.zombies)updateZombie(this.level,zombie,this.controllable,dt,encounter);
+    advanceHumanTransformations(transforming,this.zombies,dt);
     this.markDeaths();
     if(this.status!=='playing')return;
     updatePickups(this,this.random);

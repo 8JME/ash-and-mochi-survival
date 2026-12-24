@@ -1,6 +1,6 @@
 import { CONFIG } from './config.js';
 import { makeWorldCanvas } from './world-renderer.js';
-import { spriteSelection, zombieSpriteSelection } from './sprites.js';
+import { spriteSelection, zombieSpriteSelection, humanZombieSpriteSelection, survivorSpriteSelections } from './sprites.js';
 import { drawBridgeDeck } from './roads.js';
 import { makeHomeCanvas,drawHomeExit } from './interior-renderer.js';
 import { resizeViewport } from './viewport.js';
@@ -31,10 +31,12 @@ export class Renderer {
     const actors = [
       ...state.cats.filter(c=>c.life!=='dead').map(cat => ({ object: cat, isCat: true, selected: cat === state.leader&&cat.life==='active' })),
       ...state.bodies.filter(b=>!b.reanimated).map(body=>({object:body,isBody:true})),
+      ...(state.humans||[]).filter(h=>h.state!=='escaped'&&h.state!=='turned').map(h=>({object:h,isHuman:true})),
       ...state.zombies.map(z => ({ object: z, isCat: false }))
     ].sort((a, b) => a.object.y - b.object.y);
     const drawActor=entry=>{
-      if(entry.isBody)this.body(entry.object);
+      if(entry.isHuman)this.human(entry.object);
+      else if(entry.isBody)this.body(entry.object);
       else if(entry.isCat)this.cat(entry.object,entry.selected);
       else if(entry.object.catName)this.zombieCat(entry.object);
       else this.zombie(entry.object);
@@ -85,12 +87,35 @@ export class Renderer {
     ctx.filter='none';ctx.shadowBlur=0;ctx.fillStyle='#d5eff4';ctx.font='9px monospace';ctx.textAlign='center';
     ctx.fillText(ghost.name+' • spirit',ghost.x,ghost.y-40+float);ctx.restore();
   }
-  /** Temporary pixel-art enemy silhouette; replace with an original sprite atlas later. */
+  /** Survivor art shares the human foot anchor and existing bridge/depth pass. */
+  human(h) {
+    const {ctx}=this,x=Math.round(h.x),y=Math.round(h.y);
+    ctx.fillStyle='#30392e88';ctx.fillRect(x-7,y-3,16,5);
+    const image=survivorSpriteSelections(h).map(({atlas,row,column})=>this.atlases?.[atlas]?.[row]?.[column]).find(Boolean);
+    if(image){
+      if(h.state==='living'&&h.hit>0)ctx.globalAlpha=.7;
+      ctx.drawImage(image,x-32,y-56,64,64);ctx.globalAlpha=1;return;
+    }
+    // Optional art failure: an identifiable neutral marker, never a hostile-looking sprite.
+    ctx.fillStyle='#273632';ctx.fillRect(x-9,y-25,18,22);
+    ctx.fillStyle='#d6d9c6';ctx.fillRect(x-7,y-23,14,18);
+    ctx.fillStyle='#e8e9da';ctx.font='9px monospace';ctx.textAlign='center';
+    ctx.fillText(h.label+' • '+h.state,x,y-29);
+  }
+  /** Cosmetic human sprite; keep the original silhouette as a visible fallback. */
   zombie(z) {
     const { ctx } = this, x = Math.round(z.x), y = Math.round(z.y);
     const step = Math.floor(z.phase) % 2 ? 2 : -2;
     const box = (a,b,w,h,c) => {ctx.fillStyle=c;ctx.fillRect(x+a,y+b,w,h);};
     box(-7,-3,16,5,'#30392e88');
+    const {atlas,row,column} = humanZombieSpriteSelection(z);
+    const image = this.atlases?.[atlas]?.[row]?.[column];
+    if (image) {
+      // Normalized cells place the feet near row 56; world y remains the ground anchor.
+      ctx.drawImage(image,x-32,y-56,64,64);
+      if (z.alerted) { box(-1,-53,3,5,'#dc966b'); box(-1,-46,3,2,'#dc966b'); }
+      return;
+    }
     box(-6,-12,5,11+step,'#3e4140'); box(1,-12,5,11-step,'#343b38');
     box(-8,-24,16,14,'#77816a'); box(-5,-22,11,10,'#65715a');
     box(-12,-22,5,11+step,'#a3ae85'); box(7,-22,5,11-step,'#949d76');
@@ -118,6 +143,7 @@ export class Renderer {
     ctx.fillStyle='#586059';for(const r of state.level.roads)ctx.fillRect(x+r.x*sx,y+r.y*sy,r.w*sx,r.h*sy);
     ctx.fillStyle='#a4aa96';for(const b of state.level.overpasses){const r=b.deck;ctx.fillRect(x+r.x*sx,y+r.y*sy,r.w*sx,r.h*sy)}
     ctx.fillStyle='#9fa28e';for(const o of state.level.houses)ctx.fillRect(x+o.x*sx,y+o.y*sy,o.w*sx,o.h*sy);
+    ctx.fillStyle='#887c68';for(const b of state.level.boundaries||[])ctx.fillRect(x+b.x*sx,y+b.y*sy,Math.max(1,b.w*sx),Math.max(1,b.h*sy));
     ctx.fillStyle='#c0ed95';const z=state.level.safeZone;ctx.fillRect(x+z.x*sx,y+z.y*sy,z.w*sx,z.h*sy);
     for(const item of state.pickups.filter(p=>p.kind==='health'&&!p.collected)){ctx.fillStyle='#e5a6a0';ctx.fillRect(x+item.x*sx-1,y+item.y*sy-1,3,3);}
     for(const c of state.cats.filter(c=>c.life!=='dead')){ctx.fillStyle=c.life==='safe'?'#a3d98c':c===state.leader?'#f6d88e':'#dbe5ef';ctx.fillRect(x+c.x*sx-1,y+c.y*sy-1,3,3)}

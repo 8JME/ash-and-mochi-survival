@@ -1,4 +1,4 @@
-import { CONFIG } from './config.js';
+import { CONFIG, humanZombieVariant } from './config.js';
 import { sameElevation, rampWaypoint, bridgeBounds } from './elevation.js';
 import { distance, clearSight, moveActor, steer } from './collision.js';
 
@@ -10,15 +10,16 @@ export function createCats(level) {
   ].map(cat => ({ ...cat, dir: 2, phase: 0, mode: 'idle', health: CONFIG.cat.health, stamina: 100, life: 'active' }));
 }
 export function createZombies(level) {
+  // Carried zombies retain their appearance via openingId, never their new slot index.
   return level.zombies.map((spawn, i) => ({
-    ...spawn, home: { ...spawn }, phase: 0, dir: 0, cooldown: 0, alerted: false, clock: i * 1.3
+    ...spawn, visualVariant: humanZombieVariant(spawn.openingId ? spawn.openingId - 1 : i), home: { ...spawn }, phase: 0, dir: 0, cooldown: 0, alerted: false, clock: i * 1.3
   }));
 }
 /** Player movement is normalized; sprint consumes recoverable stamina. */
-export function updatePlayer(level, cat, input, dt) {
+export function updatePlayer(level, cat, input, dt, contacts = []) {
   const sprinting = input.sprint && cat.stamina > 1 && (input.dx || input.dy);
   const speed = sprinting ? cat.sprint : cat.walk;
-  const moved = moveActor(level, cat, input.dx, input.dy, speed, dt);
+  const moved = moveActor(level, cat, input.dx, input.dy, speed, dt,10,contacts);
   cat.mode = moved ? (sprinting ? 'sprint' : 'walk') : 'idle';
   if (moved) cat.phase += dt * (sprinting ? 12 : 7);
   cat.stamina = Math.max(0, Math.min(100, cat.stamina + dt *
@@ -28,36 +29,54 @@ export function updatePlayer(level, cat, input, dt) {
  * Companion tracks the leader's breadcrumb trail to navigate around corners.
  * Direct following is preferred when the path is unobstructed.
  */
-export function updateCompanion(level, cat, leader, trail, dt) {
+export function updateCompanion(level, cat, leader, trail, dt, contacts = []) {
   const gap = distance(cat, leader);
   if (sameElevation(cat,leader)&&gap <= CONFIG.cat.followDistance) { cat.mode = 'idle'; return; }
   const target = !sameElevation(cat,leader) ? rampWaypoint(level,cat,leader) :
     clearSight(level, cat, leader) ? leader :
     trail.findLast(p => distance(p, cat) > 22 && clearSight(level, cat, p)) || leader;
   const sprinting = gap > 90;
-  const moved = steer(level, cat, target, sprinting ? cat.sprint : cat.walk, dt,10,!sameElevation(cat,leader));
+  const moved = steer(level, cat, target, sprinting ? cat.sprint : cat.walk, dt,10,!sameElevation(cat,leader)||contacts.some(h=>sameElevation(cat,h)&&distance(cat,h)<40),contacts);
   cat.mode = moved ? (sprinting ? 'sprint' : 'walk') : 'idle';
   if (moved) cat.phase += dt * (sprinting ? 12 : 7);
   cat.stamina = Math.min(100, cat.stamina + dt * CONFIG.cat.staminaRegen);
 }
-/** Zombies patrol around their spawn, chase visible cats, and strike on cooldown. */
-export function updateZombie(level, zombie, cats, dt) {
+/** Search cats first to break exact distance ties, otherwise the nearest eligible
+ * actor wins. Each attacker searches fresh records after earlier damage. */
+export function selectZombieTarget(level,zombie,cats,humans=[]){
+  let target=null,kind=null,bestDistance=Infinity;
+  const consider=(actor,type)=>{
+    const gap=distance(zombie,actor);
+    if(gap>CONFIG.zombie.sightRange||gap>=bestDistance||!clearSight(level,zombie,actor))return;
+    target=actor;kind=type;bestDistance=gap;
+  };
+  for(const cat of cats)if((cat.life===undefined||cat.life==='active')&&cat.health>0)consider(cat,'cat');
+  for(const human of humans)if(human.state==='living'&&human.health>0)consider(human,'human');
+  return {target,kind};
+}
+
+/** Zombies patrol around their spawn, chase visible living targets and strike on cooldown.
+ * Optional human damage callback keeps this module independent of survivor lifecycle. */
+export function updateZombie(level, zombie, cats, dt, {humans=[],damageHuman:hitHuman}={}) {
   const rules = CONFIG.zombie;
   zombie.clock += dt * .35;
   zombie.cooldown = Math.max(0, zombie.cooldown - dt);
-  const visible = cats.filter(c => (c.life===undefined||c.life==='active') && c.health > 0 && distance(zombie, c) <= rules.sightRange && clearSight(level, zombie, c));
-  const target = visible.sort((a, b) => distance(zombie, a) - distance(zombie, b))[0];
+  const {target,kind}=selectZombieTarget(level,zombie,cats,humans);
   zombie.alerted = Boolean(target);
+  zombie.alertedCat = kind==='cat';
   if (target && distance(zombie, target) <= rules.strikeRange) {
-    // Stop accumulating pending visual turns while an undead cat is stationary.
-    if (zombie.catName) {
-      zombie.avoidHeading = null;
-      updateZombieFacing(zombie, 0, 0, dt);
-    }
-    if (!zombie.cooldown && !(target.resumeGrace>0)) {
-      target.health = Math.max(0, target.health - rules.damage);
+    // Stop accumulating pending visual turns while an enemy is stationary.
+    zombie.avoidHeading = null;
+    updateZombieFacing(zombie, 0, 0, dt);
+    if (!zombie.cooldown && (kind==='human'||!(target.resumeGrace>0))) {
+      if(kind==='human'){
+        if(typeof hitHuman!=='function')throw new Error('Human targeting requires a damage handler');
+        hitHuman(target,rules.damage);
+      }else{
+        target.health = Math.max(0, target.health - rules.damage);
+        target.hit = .25;
+      }
       zombie.cooldown = rules.cooldown;
-      target.hit = .25;
     }
     return;
   }
@@ -75,7 +94,9 @@ export function updateZombie(level, zombie, cats, dt) {
     }
   }
   const speed = target ? rules.chaseSpeed : rules.patrolSpeed;
-  if (zombie.catName) {
+  if (zombie.catName || !target) {
+    // Human patrols need the same arrival-aware steering as undead cats.
+    // Preserve the existing human chase path and speed for visible targets.
     const before = {x:zombie.x, y:zombie.y};
     // Capture the facing before steer updates its raw movement direction.
     zombie.facing ??= zombie.dir;
@@ -84,13 +105,20 @@ export function updateZombie(level, zombie, cats, dt) {
     updateZombieFacing(zombie, dx, dy, dt);
     // Advance animation with distance traveled, not merely an attempted move.
     zombie.phase += Math.hypot(dx, dy) / speed * 5;
-  } else if (steer(level, zombie, destination, speed, dt, 9)) {
-    zombie.phase += dt * 5;
+  } else {
+    // Never carry a patrol detour or pending sprite turn into a human chase.
+    zombie.avoidHeading = null;
+    if (steer(level, zombie, destination, speed, dt, 9)) {
+      zombie.phase += dt * 5;
+      zombie.facing = zombie.dir;
+    }
+    zombie.pendingFacing = null;
+    zombie.facingTime = 0;
   }
 }
 
 /**
- * Undead cat sprite orientation is separate from raw steering direction.
+ * Zombie sprite orientation is separate from raw steering direction.
  * A diagonal near an atlas-row boundary keeps its previous facing, and a
  * new direction must persist briefly before artwork swaps to another row.
  * Use actual displacement so sliding against a wall faces along the slide.
