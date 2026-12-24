@@ -38,3 +38,8 @@ npm run generate:audio -- --force will overwrite the default filenames. Do not r
 ### v0.9.0 opening cue
 
 `home-warning.wav` is an original 4.2-second procedural distant siren and knock cue, played once when the backyard disturbance begins. Replace it through the manifest's `homeWarning` mapping if a custom recording is preferred. The existing title and Level 1 music remain untouched.
+
+
+### v0.10.0 accepted human encounter checkpoint
+
+No soundtrack, meow or sound asset changes. The active manifest contains 17 clips, including the home warning. Visual alerts apply to eligible cat or human pursuit; the existing audible alert and hurt cues remain cat-directed. Human transformations introduce no new sound. Preserve supplied recordings and the existing manifest; use authorized audio replacements rather than regenerating approved tracks. Physical playback/loop/mobile and comparative performance confirmation remains separate B.6 QA.

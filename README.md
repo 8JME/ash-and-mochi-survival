@@ -2,13 +2,13 @@
 
 An original, top-down 2D browser survival adventure in which two domestic cats must escape a modern suburban zombie outbreak together. It is being built incrementally, with a playable version at each major development milestone.
 
-## Current release: v0.9.1 — Visible overpass ramp boundaries
+## Current version: v0.10.0 — Level 1 human survivors and encounters
 
 ### Play
 
-Local development checkpoint: eight generic human zombie walking variants and four autonomous living human survivors are integrated into the working v0.9.1 build; not yet a new published release. Live zombie attacks on living humans and their five-second transformations are enabled in the local working build. The Level 1 human encounter and terrain-specific neighborhood checkpoint passed owner visual playtesting on 2026-12-24.
+Local development checkpoint: eight generic human zombie walking variants and four autonomous living human survivors are integrated into the accepted Stage B.5 local v0.10.0 checkpoint (not published; B.6 regression/device/release gate remains open). Live zombie attacks on living humans and their five-second transformations are enabled in the local working build. The Level 1 human encounter and terrain-specific neighborhood checkpoint passed owner visual playtesting on 2026-12-24.
 
-Open **dist/ash-and-mochi-level-1-v0.9.1.html** directly in a desktop browser. The local working build embeds 30 character PNGs (six cat, eight generic human zombie and sixteen survivor atlases), 17 active audio clips, scripts and styles. Nothing needs to be installed; no internet connection is required. The start screen pauses all gameplay. Select Play title music to hear the menu track; Start Level 1 transitions to the gameplay soundtrack. Main menu returns to the title screen.
+Open **dist/ash-and-mochi-level-1-v0.10.0.html** directly in a desktop browser. The local working build embeds 30 character PNGs (six cat, eight generic human zombie and sixteen survivor atlases), 17 active audio clips, scripts and styles. Nothing needs to be installed; no internet connection is required. The start screen pauses all gameplay. Select Play title music to hear the menu track; Start Level 1 transitions to the gameplay soundtrack. Main menu returns to the title screen.
 
 | Control | Action |
 | --- | --- |
@@ -34,7 +34,7 @@ npm run build
 npm run serve
 ```
 
-Open http://127.0.0.1:8080 for the native modular source version. Stop the server with Ctrl+C. Use the standalone build for sharing or offline play. Edit source files, not the generated dist file. Rebuild after changes.
+Open http://127.0.0.1:8080 for the native modular source version. Stop the server with Ctrl+C. Use the standalone build for sharing or offline play. Edit source files, not the generated dist file. Rebuild after changes. The standalone name derives from package.json; its build check rejects a mismatched title version. The version regression also verifies current public documentation markers. A local version increment is not deployment.
 
 ## Project documentation
 
@@ -96,9 +96,9 @@ Private narrative, detailed planning and the independent LLM handoff are maintai
 - Node tests cover geometry, movement, stamina, switching, the companion, line-of-sight, zombie damage cooldown, pickups, atlas frame selection, victory/defeat, reset and a representative successful route with enemies active.
 - The user confirmed v0.1 was operational and passable, and v0.2.0 was playable. User reported improved v0.3 visuals. Actual v0.6 mobile/desktop visual, story sequence, and audible browser playtesting remain required, including the MP3 transition and loop behavior. The audio graph has been tested against a mock Web Audio API, not speakers. The current cat voices are synthesized approximations, not real recordings.
 - Historical limitation (v0.3): the overpass was ground-only. Superseded in v0.8 by two-height navigation; v0.9.1 makes the raised ramp boundaries visible. Actual browser verification of the latest visual refinement remains pending.
-- Generated sprites remain draft atlases; there may be minor edge artifacts, nonuniform pose centering or animation jitter.
+- Approved cat and human atlases are integrated; any remaining edge artifacts, pose centering or animation issues should be verified during B.6. Do not regenerate accepted assets without approval.
 - Companion steering is local and breadcrumb-based, not a full pathfinding system. Tight obstacle arrangements and unusual movement patterns may need further work.
-- The map art remains placeholder scenery; the legacy enemy silhouette is retained as an asset-load fallback. Layout, balance and routes are preliminary.
+- The map art remains placeholder scenery; the legacy enemy silhouette is retained as an asset-load fallback. The B.5 layout is owner-accepted; further balance and routes remain subject to B.6 QA and separate approval.
 - The build script intentionally supports this project's simple named-import/export module convention, not arbitrary JavaScript module syntax.
 
 ## Roadmap
@@ -117,7 +117,8 @@ Private narrative, detailed planning and the independent LLM handoff are maintai
 - [ ] Environment and zombie artwork polish
 - [ ] Improve navigation, animation consistency, difficulty and playtesting
 - [x] Interactive opening, crowd continuity, traversable elevated road and renewable health
-- [ ] Level 1 completion polish and additional encounter variety
+- [x] Four human survivors, eight generic zombie identities, variable live encounters, transformations, terrain-separated neighborhood barriers (Stage B.5)
+- [ ] Stage B.6 full regression, actual-device QA, tuning if approved, release checkpoint; then Level 1 completion polish
 - [ ] Later gameplay milestones and independent implementation comparison (details maintained privately)
 
 ## Development log (append-only)
@@ -335,3 +336,10 @@ The project is static and uses only relative asset and module paths. Commit the 
 
 - Owner approved the final neighborhood layout and human encounter checkpoint. The local v0.9.1 implementation includes original human sprites, stable patrol orientation, survivor AI and transformation, collision and terrain-separated neighborhood obstacles. No additional gameplay changes or release/version increment for this checkpoint.
 - This is local visual acceptance, not evidence of a deployed release or comprehensive mobile, audio or performance QA. All existing automated tests and 36 full-route replays pass.
+
+
+### 2026-12-24 — v0.10.0 local Stage B.5 checkpoint and handoff reconciliation
+
+- The accepted Stage B.5 feature implementation is preserved in commit `961db24`. This substantial addition (original human sprites, four independently escaping/transforming survivors, eligible human targeting, stable patrols, mutual living-human/active-cat collision and natural terrain-separated barriers) warrants a minor version increment from v0.9.1 to v0.10.0. Keep this distinct from the still-pending B.6 release/deployment gate.
+- Synchronized package, modular/standalone title and artifact, current design and architecture documentation, and independent local handoff. New build-time title guard and version-alignment regression prevent stale version markers. Reconciled current-state summaries while retaining previous decision/history entries. No gameplay, art, sound, scope or story changes.
+- The final neighborhood visual playtest is owner-accepted. 96/96 automated tests (including the new version-alignment test), independent `npm run build` and `git diff --check` passed; separate physical-device/audio/performance checks and B.6 authorization remain outstanding. No push, publication or history rewrite.

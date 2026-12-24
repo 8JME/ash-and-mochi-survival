@@ -5,12 +5,26 @@ import vm from 'node:vm';
 import {CONFIG,HUMAN_ZOMBIE_ASSETS,SURVIVOR_ASSETS} from '../src/config.js';
 import {AUDIO_ASSETS} from '../src/audio-assets.js';
 
+const readProject = path => fs.readFile(new URL('../'+path,import.meta.url),'utf8');
+const {version} = JSON.parse(await readProject('package.json'));
+const standalonePath = 'dist/ash-and-mochi-level-1-v'+version+'.html';
+
+test('package, modular title, standalone filename/title and current public documentation identify the same version',async()=>{
+  const label = html => html.match(/class="title-kicker">ASH &amp; MOCHI · v([^<]+)</)?.[1];
+  assert.equal(label(await readProject('index.html')),version);
+  assert.equal(label(await readProject(standalonePath)),version);
+  assert.ok((await readProject('README.md')).includes('## Current version: v'+version+' —'));
+  assert.ok((await readProject('README.md')).includes(standalonePath));
+  assert.ok((await readProject('docs/GAME_DESIGN.md')).startsWith('# Game design — implemented baseline v'+version+'\n'));
+  assert.ok((await readProject('docs/ARCHITECTURE.md')).startsWith('# Architecture — v'+version+'\n'));
+});
+
 /**
  * Exercise the generated bundle in a lightweight fake browser environment.
  * This checks bootstrap and the frame loop, not real browser visual quality.
  */
 test('standalone embeds six cat and 24 human atlases and completes its first game frame', async ()=>{
-  const html=await fs.readFile(new URL('../dist/ash-and-mochi-level-1-v0.9.1.html',import.meta.url),'utf8');
+  const html=await readProject(standalonePath);
   let script=html.match(/<script>([\s\S]+)<\/script>/)[1];
   assert.equal((script.match(/data:image\/png;base64,/g)||[]).length,30);
   assert.equal((script.match(/data:audio\/[a-z0-9]+;base64,/gi)||[]).length,Object.keys(AUDIO_ASSETS).length);

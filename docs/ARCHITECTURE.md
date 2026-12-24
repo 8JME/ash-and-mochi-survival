@@ -1,4 +1,4 @@
-# Architecture — v0.9.1
+# Architecture — v0.10.0
 
 See [README](../README.md) for setup and release history, [game design](GAME_DESIGN.md) for behavior. This describes existing source, not a second implementation.
 
@@ -48,11 +48,11 @@ index.html + styles.css
 
 ```sh
 npm test       # rebuild standalone, then execute Node test suites
-npm run build  # creates dist/ash-and-mochi-level-1-v0.9.1.html
+npm run build  # creates dist/ash-and-mochi-level-1-v0.10.0.html
 npm run serve  # local modular version, http://127.0.0.1:8080
 ```
 
-scripts/build.mjs embeds the manifest's audio and configured sprites as data URIs and concatenates the explicit ordered modules into a single IIFE after stripping simple named imports/exports; it checks JavaScript syntax. Add any new module to its order and avoid unsupported syntax patterns. Runtime paths remain relative. The standalone build embeds all eight human zombie PNGs and sixteen survivor PNGs in addition to the six cat atlases; missing or wrong-sized human PNG files fail the build. The generated dist and private planning files are ignored; distribute only intended builds/assets. The existing audio generator is historical tooling; use authorized replacement audio assets and maintain the audio manifest instead of generating new sounds through code.
+scripts/build.mjs embeds the manifest's audio and configured sprites as data URIs and concatenates the explicit ordered modules into a single IIFE after stripping simple named imports/exports; it checks JavaScript syntax. Add any new module to its order and avoid unsupported syntax patterns. Runtime paths remain relative. The standalone build embeds all eight human zombie PNGs and sixteen survivor PNGs in addition to the six cat atlases; missing or wrong-sized human PNG files fail the build. The artifact name is derived from package.json; the build rejects an out-of-sync HTML title marker. Tests also check the current version headings and artifact path. Historical release log entries are unchanged. The generated dist and private planning files are ignored; distribute only intended builds/assets. The existing audio generator is historical tooling; use authorized replacement audio assets and maintain the audio manifest instead of generating new sounds through code.
 
 | Test suite | Focus |
 |---|---|
@@ -63,10 +63,12 @@ scripts/build.mjs embeds the manifest's audio and configured sprites as data URI
 | story.test.js | opening timing, door gating, carried zombies, state continuity |
 | audio-assets.test.js | manifest/files and audio asset contract |
 | input.test.js | keyboard/pointer and touch event behavior |
-| standalone.test.js | compiled bootstrap/loop smoke tests, exact embedded atlas and audio manifest counts |
+| standalone.test.js | compiled bootstrap/loop smoke tests, exact embedded atlas and audio manifest counts, version-marker agreement |
 | human-zombies.test.js | variant/frame selection, asset-failure isolation, simulation parity and draw order |
 | survivors.test.js | spawn/exit logic, threat response and recovery, timing/pause, identity, fallback, rendering and cat-state parity |
 | encounters.test.js | nearest/tie/eligibility, live strikes and conversion, cat-only alert sound, health clearance and full-population routes |
+| character-collision.test.js | symmetric living-human/active-cat contact, passage, ramp layers and inactive exclusions |
+| perimeter.test.js | terrain separation, visible perimeter and roadblock collision, exit clearance and minimap |
 
 Automated tests/mock canvas/audio verify logic and rendering commands, not real speakers/touch hardware, visual polish or deployed caching. Manually test live desktop and mobile, both bridge routes and both sides of ramp entrances, death/continue and safety, music/cat cues, restart and viewport changes. Track actual results separately from build successes.
 
